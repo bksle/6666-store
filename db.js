@@ -1,0 +1,125 @@
+const fs = require('fs');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+
+const DATA = path.join(__dirname, 'data');
+if (!fs.existsSync(DATA)) fs.mkdirSync(DATA, { recursive: true });
+
+function file(name) { return path.join(DATA, name + '.json'); }
+
+function read(name, fallback) {
+  try { return JSON.parse(fs.readFileSync(file(name), 'utf8')); }
+  catch { return fallback; }
+}
+
+function write(name, data) {
+  const tmp = file(name) + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, file(name)); // atomic on same filesystem
+}
+
+// ── Seed defaults ──
+if (!fs.existsSync(file('products'))) {
+  write('products', [
+    { id: 1, name: 'Obsidian Chronograph', price: 299, description: 'Precision timepiece — matte black ceramic case, sapphire crystal display, Japanese movement.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', active: true },
+    { id: 2, name: 'Noir Eau de Parfum', price: 89, description: 'Dark amber, smoky vetiver, black orchid. Handcrafted in Grasse. 50ml.', category: 'Fragrances', image: '', gradient: 'linear-gradient(135deg,#2d1b3d,#1a0e2e 50%,#3d1c54)', active: true },
+    { id: 3, name: 'Shadow Tech Hoodie', price: 149, description: 'Heavyweight 400gsm cotton, hidden zip pocket, reflective back print.', category: 'Apparel', image: '', gradient: 'linear-gradient(135deg,#1a2318,#0d1a0d 50%,#1e3320)', active: true },
+    { id: 4, name: 'Midnight Cardholder', price: 129, description: 'Full-grain Italian leather, six slots, RFID blocking layer.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#2e1a1a,#3d1616 50%,#1a0a0a)', active: true },
+    { id: 5, name: 'Dark Roast Reserve', price: 45, description: 'Single-origin Ethiopian Yirgacheffe. Cocoa, spice, smoke. 250g whole bean.', category: 'Lifestyle', image: '', gradient: 'linear-gradient(135deg,#2c1810,#1a0f0a 50%,#3d2817)', active: true },
+    { id: 6, name: 'Phantom Polarized', price: 199, description: 'Titanium frame, anti-reflective CR-39 lenses, leather hard case.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a1f,#2a2a30 30%,#1a1a1f)', active: true },
+  ]);
+}
+
+if (!fs.existsSync(file('orders'))) write('orders', []);
+
+if (!fs.existsSync(file('settings'))) {
+  write('settings', {
+    admin_password: bcrypt.hashSync('6666', 10),
+    btc: '', eth: '', usdt: '',
+    bank_name: '', account_name: '', iban: '', swift: '',
+    store_name: '6666', store_tagline: 'Exclusive Collection'
+  });
+}
+
+// ── Helpers ──
+let _nextId = null;
+function nextId() {
+  const products = read('products', []);
+  if (_nextId === null) _nextId = products.reduce((m, p) => Math.max(m, p.id || 0), 0);
+  return ++_nextId;
+}
+
+module.exports = {
+  // Products
+  getProducts() {
+    return read('products', []).filter(p => p.active !== false);
+  },
+  addProduct({ name, price, description, category, image, gradient }) {
+    const products = read('products', []);
+    const p = { id: nextId(), name, price, description: description || '', category: category || 'General', image: image || '', gradient: gradient || 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', active: true, created_at: new Date().toISOString() };
+    products.push(p);
+    write('products', products);
+    return { id: p.id };
+  },
+  updateProduct(id, fields) {
+    const products = read('products', []);
+    const idx = products.findIndex(p => p.id === +id);
+    if (idx === -1) return;
+    Object.assign(products[idx], { name: fields.name, price: fields.price, description: fields.description, category: fields.category, image: fields.image, gradient: fields.gradient });
+    write('products', products);
+  },
+  deleteProduct(id) {
+    let products = read('products', []);
+    products = products.filter(p => p.id !== +id);
+    write('products', products);
+  },
+
+  // Orders
+  getOrders() {
+    return read('orders', []).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  },
+  createOrder({ items, total, paymentMethod, customerNote }) {
+    const orders = read('orders', []);
+    const orderNumber = 'ORD-' + Date.now().toString(36).toUpperCase();
+    const order = { id: orders.length + 1, order_number: orderNumber, items: JSON.stringify(items), total, payment_method: paymentMethod, customer_note: customerNote || '', status: 'pending', created_at: new Date().toISOString() };
+    orders.push(order);
+    write('orders', orders);
+    return { orderNumber };
+  },
+  updateOrderStatus(id, status) {
+    const orders = read('orders', []);
+    const o = orders.find(x => x.id === +id);
+    if (o) { o.status = status; write('orders', orders); }
+  },
+
+  // Settings
+  getSetting(key) {
+    const s = read('settings', {});
+    return s[key] || null;
+  },
+  setSetting(key, value) {
+    const s = read('settings', {});
+    s[key] = value;
+    write('settings', s);
+  },
+  getAllSettings() {
+    const s = read('settings', {});
+    const out = Object.assign({}, s);
+    delete out.admin_password;
+    return out;
+  },
+  getPaymentSettings() {
+    const s = read('settings', {});
+    return { btc: s.btc || '', eth: s.eth || '', usdt: s.usdt || '', bank_name: s.bank_name || '', account_name: s.account_name || '', iban: s.iban || '', swift: s.swift || '' };
+  },
+  getStats() {
+    const products = read('products', []).filter(p => p.active !== false);
+    const orders = read('orders', []);
+    return {
+      totalProducts: products.length,
+      totalOrders: orders.length,
+      pendingOrders: orders.filter(o => o.status === 'pending').length,
+      totalRevenue: orders.reduce((s, o) => s + (o.total || 0), 0)
+    };
+  }
+};

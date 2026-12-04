@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>6666 — Admin</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#06060a;--bg2:#0e0e14;--bg3:#15151c;--bg4:#1c1c25;
+  --fg:#f0f0f4;--fs:#a4a4b0;--fm:#6e6e7a;--fd:#42424c;
+  --gd:#c9a84c;--gl:#e2c464;--gg:rgba(201,168,76,.22);--gs:rgba(201,168,76,.07);
+  --red:#e54545;--grn:#38c96a;--blue:#4a9eff;--org:#e8923a;
+  --br:rgba(255,255,255,.06);--brg:rgba(201,168,76,.2);
+  --r:14px;--rs:10px;--rx:6px;
+  --fd2:'Space Grotesk',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif;
+  color-scheme:dark
+}
+body{background:var(--bg);color:var(--fg);font-family:var(--fb);-webkit-font-smoothing:antialiased;min-height:100vh}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+button{font-family:inherit;cursor:pointer}
+
+/* LOGIN */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;padding:24px}
+.login h1{font:700 2.5rem/1 var(--fd2);color:var(--gd)}
+.login p{color:var(--fm);font-size:14px}
+.login-box{display:flex;flex-direction:column;gap:16px;align-items:center}
+.login input{width:200px;padding:12px 16px;text-align:center;font-size:1.5rem;letter-spacing:6px;background:var(--bg3);border:1px solid var(--br);border-radius:var(--rs);color:var(--fg);transition:border-color .2s}
+.login input:focus{border-color:var(--gd);outline:none}
+.login button{padding:12px 36px;background:linear-gradient(135deg,var(--gl),var(--gd));color:var(--bg);border:none;border-radius:var(--rs);font:600 14px/1 var(--fd2);transition:transform .2s}
+.login button:hover{transform:translateY(-1px)}
+.login .err{color:var(--red);font-size:13px;min-height:18px}
+
+/* LAYOUT */
+.app{display:none;min-height:100vh}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px clamp(16px,3vw,32px);border-bottom:1px solid var(--br);background:var(--bg2);position:sticky;top:0;z-index:50}
+.top-logo{font:700 22px/1 var(--fd2);color:var(--gd)}
+.top-r{display:flex;gap:10px;align-items:center}
+.top-link{font:500 13px/1 var(--fb);color:var(--fs);text-decoration:none;padding:8px 14px;border-radius:var(--rx);transition:color .2s,background .2s}
+.top-link:hover{color:var(--fg);background:var(--gs)}
+.logout{padding:8px 18px;border-radius:var(--rx);border:1px solid var(--br);background:none;color:var(--fm);font:500 12px/1 var(--fd2);transition:all .2s}
+.logout:hover{border-color:var(--red);color:var(--red)}
+
+/* TABS */
+.tabs{display:flex;border-bottom:1px solid var(--br);background:var(--bg2);padding:0 clamp(16px,3vw,32px)}
+.tab{padding:14px 20px;background:none;border:none;color:var(--fm);font:500 13px/1 var(--fd2);border-bottom:2px solid transparent;transition:all .2s}
+.tab.on{color:var(--gd);border-bottom-color:var(--gd)}
+.tab:hover{color:var(--fg)}
+
+/* CONTENT */
+.con{max-width:1200px;margin:0 auto;padding:28px clamp(16px,3vw,32px)}
+.con[hidden]{display:none}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:32px}
+.stat{background:var(--bg3);border:1px solid var(--br);border-radius:var(--rs);padding:20px 24px}
+.stat-label{font:500 11px/1 var(--fb);letter-spacing:1.5px;text-transform:uppercase;color:var(--fm);margin-bottom:10px}
+.stat-val{font:700 1.8rem/1 var(--fd2);font-variant-numeric:tabular-nums}
+.stat-val.gold{color:var(--gd)}
+.stat-val.green{color:var(--grn)}
+.stat-val.orange{color:var(--org)}
+
+/* BUTTONS */
+.btn{padding:10px 22px;border-radius:var(--rs);border:none;font:600 13px/1 var(--fd2);transition:all .2s}
+.btn-gold{background:linear-gradient(135deg,var(--gl),var(--gd));color:var(--bg)}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 16px var(--gg)}
+.btn-outline{background:none;border:1px dashed var(--brg);color:var(--gd)}
+.btn-outline:hover{background:var(--gd);color:var(--bg);border-style:solid}
+.btn-sm{padding:6px 14px;font-size:12px;border-radius:var(--rx)}
+.btn-edit{background:none;border:1px solid var(--brg);color:var(--gd)}
+.btn-edit:hover{background:var(--gd);color:var(--bg)}
+.btn-del{background:none;border:1px solid rgba(229,69,69,.2);color:var(--red)}
+.btn-del:hover{background:var(--red);color:#fff}
+.btn-status{padding:4px 12px;border-radius:100px;font:500 11px/1 var(--fd2);border:none}
+.s-pending{background:rgba(232,146,58,.12);color:var(--org)}
+.s-confirmed{background:rgba(56,201,106,.12);color:var(--grn)}
+.s-shipped{background:rgba(74,158,255,.12);color:var(--blue)}
+.s-completed{background:rgba(201,168,76,.12);color:var(--gd)}
+.s-cancelled{background:rgba(229,69,69,.12);color:var(--red)}
+
+/* PRODUCT LIST */
+.plist{display:flex;flex-direction:column;gap:1px;background:var(--br);border-radius:var(--rs);overflow:hidden;border:1px solid var(--br)}
+.prow{display:flex;align-items:center;gap:14px;padding:14px 18px;background:var(--bg3)}
+.prow-img{width:44px;height:44px;border-radius:var(--rx);flex-shrink:0;background-size:cover;background-position:center}
+.prow-nfo{flex:1;min-width:0}
+.prow-nm{font:600 14px/1.3 var(--fd2)}
+.prow-mt{font:400 12px/1.4 var(--fb);color:var(--fm);margin-top:2px}
+.prow-acts{display:flex;gap:6px}
+
+/* ORDERS */
+.olist{display:flex;flex-direction:column;gap:12px}
+.ocard{background:var(--bg3);border:1px solid var(--br);border-radius:var(--rs);padding:18px 20px}
+.ocard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.ocard-id{font:600 14px/1 var(--fd2);color:var(--gd)}
+.ocard-date{font:400 12px/1 var(--fb);color:var(--fm)}
+.ocard-items{font:400 13px/1.6 var(--fb);color:var(--fs);margin-bottom:12px}
+.ocard-bot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.ocard-total{font:700 1rem/1 var(--fd2);font-variant-numeric:tabular-nums}
+.ocard-method{font:500 12px/1 var(--fb);color:var(--fm);text-transform:capitalize}
+.status-sel{padding:6px 12px;border-radius:var(--rx);background:var(--bg4);border:1px solid var(--br);color:var(--fg);font:400 12px/1 var(--fb);cursor:pointer}
+.status-sel:focus{border-color:var(--gd);outline:none}
+
+/* FORMS */
+.fg{margin-bottom:18px}
+.fg label{display:block;font:500 12px/1 var(--fb);letter-spacing:.5px;color:var(--fm);margin-bottom:7px}
+.inp{width:100%;padding:11px 14px;background:var(--bg4);border:1px solid var(--br);border-radius:var(--rs);color:var(--fg);font-size:14px;transition:border-color .2s}
+.inp:focus{border-color:var(--gd);outline:none}
+select.inp{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236e6e7a' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+textarea.inp{resize:vertical;min-height:80px}
+.gpick{display:flex;gap:8px;flex-wrap:wrap}
+.gopt{width:42px;height:42px;border-radius:8px;border:2px solid transparent;cursor:pointer;transition:border-color .2s,transform .2s}
+.gopt.on{border-color:var(--gd);transform:scale(1.12)}
+.gopt:hover{transform:scale(1.1)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:500px){.form-row{grid-template-columns:1fr}}
+
+/* MODAL */
+.mov{position:fixed;inset:0;background:rgba(6,6,10,.95);z-index:600;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:16px;overflow-y:auto}
+.mov.open{opacity:1;pointer-events:auto}
+.mdl{background:var(--bg2);border:1px solid var(--br);border-radius:var(--r);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;transform:translateY(16px) scale(.97);transition:transform .35s cubic-bezier(.16,1,.3,1);box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.mov.open .mdl{transform:none}
+.mhd{display:flex;align-items:center;justify-content:space-between;padding:20px 24px;border-bottom:1px solid var(--br)}
+.mhd h2{font:600 1.1rem/1 var(--fd2)}
+.mcl{background:none;border:none;color:var(--fm);font-size:24px;line-height:1}
+.mcl:hover{color:var(--fg)}
+.mbd{padding:24px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--bg3);color:var(--fg);padding:12px 28px;border-radius:100px;font:500 14px/1 var(--fb);border:1px solid var(--br);z-index:900;transition:transform .35s cubic-bezier(.16,1,.3,1),opacity .35s;opacity:0;pointer-events:none;white-space:nowrap}
+.toast.show{transform:translateX(-50%) none;opacity:1}
+
+.empty{text-align:center;padding:3rem;color:var(--fd)}
+
+@media(max-width:600px){
+  .prow{flex-wrap:wrap}
+  .prow-acts{width:100%;justify-content:flex-end}
+  .stats{grid-template-columns:1fr 1fr}
+  .mdl{max-width:100%;border-radius:var(--r) var(--r) 0 0;max-height:92vh;align-self:flex-end}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login-view">
+  <h1>6666</h1>
+  <p>Admin Panel</p>
+  <div class="login-box">
+    <input type="password" id="pin" maxlength="20" placeholder="Password" autocomplete="off">
+    <button id="login-btn">Enter</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app" id="app">
+  <div class="top">
+    <span class="top-logo">6666 Admin</span>
+    <div class="top-r">
+      <a class="top-link" href="/" target="_blank">View Store &rarr;</a>
+      <button class="logout" id="logout-btn">Logout</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <button class="tab on" data-tab="products">Products</button>
+    <button class="tab" data-tab="orders">Orders</button>
+    <button class="tab" data-tab="settings">Settings</button>
+  </div>
+
+  <!-- PRODUCTS -->
+  <div class="con" id="tab-products">
+    <div class="stats" id="stats"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <h3 style="font:600 1rem/1 var(--fd2)">Products</h3>
+      <button class="btn btn-outline" id="add-btn">+ Add Product</button>
+    </div>
+    <div id="product-list"></div>
+  </div>
+
+  <!-- ORDERS -->
+  <div class="con" id="tab-orders" hidden>
+    <h3 style="font:600 1rem/1 var(--fd2);margin-bottom:18px">Orders</h3>
+    <div id="order-list"></div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div class="con" id="tab-settings" hidden>
+    <h3 style="font:600 1rem/1 var(--fd2);margin-bottom:24px">Payment Settings</h3>
+    <div class="form-row">
+      <div class="fg"><label for="s-btc">BTC Address</label><input class="inp" id="s-btc"></div>
+      <div class="fg"><label for="s-eth">ETH Address</label><input class="inp" id="s-eth"></div>
+    </div>
+    <div class="fg"><label for="s-usdt">USDT (TRC20) Address</label><input class="inp" id="s-usdt"></div>
+    <h3 style="font:600 1rem/1 var(--fd2);margin:28px 0 24px">Bank Transfer</h3>
+    <div class="form-row">
+      <div class="fg"><label for="s-bank">Bank Name</label><input class="inp" id="s-bank"></div>
+      <div class="fg"><label for="s-acct">Account Name</label><input class="inp" id="s-acct"></div>
+    </div>
+    <div class="form-row">
+      <div class="fg"><label for="s-iban">IBAN</label><input class="inp" id="s-iban"></div>
+      <div class="fg"><label for="s-swift">SWIFT Code</label><input class="inp" id="s-swift"></div>
+    </div>
+    <button class="btn btn-gold" id="save-pay">Save Payment Settings</button>
+
+    <h3 style="font:600 1rem/1 var(--fd2);margin:36px 0 24px">Store Info</h3>
+    <div class="form-row">
+      <div class="fg"><label for="s-name">Store Name</label><input class="inp" id="s-name"></div>
+      <div class="fg"><label for="s-tag">Tagline</label><input class="inp" id="s-tag"></div>
+    </div>
+    <button class="btn btn-gold" id="save-store">Save Store Info</button>
+
+    <h3 style="font:600 1rem/1 var(--fd2);margin:36px 0 24px">Change Password</h3>
+    <div class="form-row">
+      <div class="fg"><label for="s-curpw">Current Password</label><input type="password" class="inp" id="s-curpw"></div>
+      <div class="fg"><label for="s-newpw">New Password</label><input type="password" class="inp" id="s-newpw"></div>
+    </div>
+    <button class="btn btn-gold" id="save-pw">Change Password</button>
+  </div>
+</div>
+
+<!-- PRODUCT FORM MODAL -->
+<div class="mov" id="form-ov"><div class="mdl" id="form-mdl"></div></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function fmt(n){return'$'+Number(n).toFixed(2)}
+var toastT;
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){t.classList.remove('show')},2400)}
+
+var GR=[
+  'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)',
+  'linear-gradient(135deg,#2d1b3d,#1a0e2e 50%,#3d1c54)',
+  'linear-gradient(135deg,#1a2318,#0d1a0d 50%,#1e3320)',
+  'linear-gradient(135deg,#2e1a1a,#3d1616 50%,#1a0a0a)',
+  'linear-gradient(135deg,#2c1810,#1a0f0a 50%,#3d2817)',
+  'linear-gradient(135deg,#1a1a1f,#2a2a30 30%,#1a1a1f)',
+  'linear-gradient(135deg,#1a1e2e,#0d1a3d 50%,#2e1a3d)',
+  'linear-gradient(135deg,#2e2e1a,#3d3d16 50%,#1a1a0a)'
+];
+
+function api(url,opts){
+  return fetch(url,Object.assign({headers:{'Content-Type':'application/json'},credentials:'same-origin'},opts))
+    .then(function(r){if(!r.ok)throw r;return r.json()});
+}
+
+/* ── Auth ── */
+function checkAuth(){
+  api('/api/admin/check').then(function(){showApp()}).catch(function(){showLogin()});
+}
+function showLogin(){$('login-view').style.display='';$('app').style.display='none'}
+function showApp(){$('login-view').style.display='none';$('app').style.display='';loadAll()}
+
+$('login-btn').addEventListener('click',doLogin);
+$('pin').addEventListener('keydown',function(e){if(e.key==='Enter')doLogin()});
+function doLogin(){
+  var pw=$('pin').value;if(!pw)return;
+  $('login-err').textContent='';
+  api('/api/admin/login',{method:'POST',body:JSON.stringify({password:pw})})
+    .then(function(){showApp()})
+    .catch(function(){$('login-err').textContent='Wrong password';$('pin').value='';$('pin').focus()});
+}
+
+$('logout-btn').addEventListener('click',function(){
+  api('/api/admin/logout',{method:'POST'}).finally(function(){showLogin();$('pin').value=''});
+});
+
+/* ── Tabs ── */
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click',function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+    t.classList.add('on');
+    ['products','orders','settings'].forEach(function(id){$('tab-'+id).hidden=true});
+    $('tab-'+t.dataset.tab).hidden=false;
+    if(t.dataset.tab==='orders')loadOrders();
+  });
+});
+
+/* ── Load All ── */
+function loadAll(){loadStats();loadProducts();loadSettings()}
+
+/* ── Stats ── */
+function loadStats(){
+  api('/api/admin/stats').then(function(s){
+    $('stats').innerHTML=
+      stat('Total Products',s.totalProducts,'gold')+
+      stat('Total Orders',s.totalOrders,'')+
+      stat('Pending',s.pendingOrders,'orange')+
+      stat('Revenue',fmt(s.totalRevenue),'green');
+  });
+}
+function stat(label,val,cls){
+  return '<div class="stat"><div class="stat-label">'+label+'</div><div class="stat-val'+(cls?' '+cls:'')+'">'+val+'</div></div>';
+}
+
+/* ── Products ── */
+var products=[];
+function loadProducts(){
+  api('/api/products').then(function(list){
+    products=list;
+    if(!list.length){$('product-list').innerHTML='<div class="empty">No products yet. Add your first product!</div>';return}
+    var h='<div class="plist">';
+    list.forEach(function(p){
+      var bg=p.image?'background-image:url('+esc(p.image)+')':'background:'+p.gradient;
+      h+='<div class="prow"><div class="prow-img" style="'+bg+'"></div>'+
+        '<div class="prow-nfo"><div class="prow-nm">'+esc(p.name)+'</div>'+
+        '<div class="prow-mt">'+fmt(p.price)+' &middot; '+esc(p.category)+'</div></div>'+
+        '<div class="prow-acts"><button class="btn btn-sm btn-edit" data-edit="'+p.id+'">Edit</button>'+
+        '<button class="btn btn-sm btn-del" data-del="'+p.id+'">Delete</button></div></div>';
+    });
+    h+='</div>';
+    $('product-list').innerHTML=h;
+  });
+}
+
+/* ── Product Form ── */
+$('add-btn').addEventListener('click',function(){openForm()});
+
+function openForm(editId){
+  var p=editId?products.find(function(x){return x.id===editId}):null;
+  var h='<div class="mhd"><h2>'+(p?'Edit':'Add')+' Product</h2><button class="mcl" data-close="form-ov">&times;</button></div><div class="mbd">';
+  h+='<div class="fg"><label for="pf-name">Name</label><input class="inp" id="pf-name" value="'+(p?esc(p.name):'')+'"></div>';
+  h+='<div class="form-row"><div class="fg"><label for="pf-price">Price ($)</label><input type="number" class="inp" id="pf-price" value="'+(p?p.price:'')+'" min="0" step="0.01"></div>';
+  h+='<div class="fg"><label for="pf-cat">Category</label><input class="inp" id="pf-cat" value="'+(p?esc(p.category):'General')+'" placeholder="e.g. Accessories"></div></div>';
+  h+='<div class="fg"><label for="pf-desc">Description</label><textarea class="inp" id="pf-desc">'+(p?esc(p.description):'')+'</textarea></div>';
+  h+='<div class="fg"><label for="pf-img">Image URL (optional)</label><input class="inp" id="pf-img" value="'+(p&&p.image?esc(p.image):'')+'" placeholder="https://..."></div>';
+  h+='<div class="fg"><label>Color Theme (fallback)</label><div class="gpick">';
+  for(var i=0;i<GR.length;i++){
+    var on=p?p.gradient===GR[i]:i===0;
+    h+='<button class="gopt'+(on?' on':'')+'" style="background:'+GR[i]+'" data-grad="'+i+'"></button>';
+  }
+  h+='</div></div>';
+  h+='<input type="hidden" id="pf-edit" value="'+(editId||'')+'">'+
+    '<button class="btn btn-gold" style="width:100%;padding:14px" data-action="saveprod">Save Product</button></div>';
+  $('form-mdl').innerHTML=h;
+  $('form-ov').classList.add('open');
+  setTimeout(function(){$('pf-name').focus()},100);
+}
+
+function saveProd(){
+  var editId=$('pf-edit').value;
+  var name=$('pf-name').value.trim(),price=parseFloat($('pf-price').value),
+      desc=$('pf-desc').value.trim(),cat=$('pf-cat').value.trim()||'General',
+      img=$('pf-img').value.trim();
+  var gsel=document.querySelector('.gopt.on');
+  var gradient=GR[gsel?+gsel.dataset.grad:0];
+  if(!name||isNaN(price)||price<0){toast('Enter a valid name and price');return}
+  var body=JSON.stringify({name:name,price:price,description:desc,category:cat,image:img,gradient:gradient});
+  var url=editId?'/api/admin/products/'+editId:'/api/admin/products';
+  var method=editId?'PUT':'POST';
+  api(url,{method:method,body:body}).then(function(){
+    closeForm();loadProducts();loadStats();toast(editId?'Product updated':'Product added');
+  }).catch(function(){toast('Error saving product')});
+}
+
+function delProduct(id){
+  if(!confirm('Delete this product?'))return;
+  api('/api/admin/products/'+id,{method:'DELETE'}).then(function(){
+    loadProducts();loadStats();toast('Product deleted');
+  });
+}
+
+function closeForm(){$('form-ov').classList.remove('open')}
+
+/* ── Orders ── */
+function loadOrders(){
+  api('/api/admin/orders').then(function(list){
+    if(!list.length){$('order-list').innerHTML='<div class="empty">No orders yet</div>';return}
+    var h='<div class="olist">';
+    list.forEach(function(o){
+      var items=[];try{items=JSON.parse(o.items)}catch(e){}
+      var itemStr=items.map(function(x){
+        var p=products.find(function(pp){return pp.id===x.id});
+        return (p?p.name:'Item #'+x.id)+' x'+x.qty;
+      }).join(', ');
+      h+='<div class="ocard"><div class="ocard-top"><span class="ocard-id">'+esc(o.order_number)+'</span>'+
+        '<span class="btn-status s-'+o.status+'">'+o.status+'</span>'+
+        '<span class="ocard-date">'+new Date(o.created_at+'Z').toLocaleString()+'</span></div>'+
+        '<div class="ocard-items">'+esc(itemStr)+'</div>'+
+        '<div class="ocard-bot"><span class="ocard-total">'+fmt(o.total)+'</span>'+
+        '<span class="ocard-method">'+esc(o.payment_method)+'</span>'+
+        '<select class="status-sel" data-oid="'+o.id+'">'+
+          statusOpt('pending',o.status)+statusOpt('confirmed',o.status)+
+          statusOpt('shipped',o.status)+statusOpt('completed',o.status)+
+          statusOpt('cancelled',o.status)+
+        '</select></div></div>';
+    });
+    h+='</div>';
+    $('order-list').innerHTML=h;
+  });
+}
+function statusOpt(val,cur){return '<option value="'+val+'"'+(val===cur?' selected':'')+'>'+val.charAt(0).toUpperCase()+val.slice(1)+'</option>'}
+
+/* ── Settings ── */
+function loadSettings(){
+  api('/api/admin/settings').then(function(s){
+    $('s-btc').value=s.btc||'';$('s-eth').value=s.eth||'';$('s-usdt').value=s.usdt||'';
+    $('s-bank').value=s.bank_name||'';$('s-acct').value=s.account_name||'';
+    $('s-iban').value=s.iban||'';$('s-swift').value=s.swift||'';
+    $('s-name').value=s.store_name||'6666';$('s-tag').value=s.store_tagline||'';
+  });
+}
+
+$('save-pay').addEventListener('click',function(){
+  api('/api/admin/settings',{method:'PUT',body:JSON.stringify({
+    btc:$('s-btc').value,eth:$('s-eth').value,usdt:$('s-usdt').value,
+    bank_name:$('s-bank').value,account_name:$('s-acct').value,
+    iban:$('s-iban').value,swift:$('s-swift').value
+  })}).then(function(){toast('Payment settings saved')}).catch(function(){toast('Error saving')});
+});
+
+$('save-store').addEventListener('click',function(){
+  api('/api/admin/settings',{method:'PUT',body:JSON.stringify({
+    store_name:$('s-name').value,store_tagline:$('s-tag').value
+  })}).then(function(){toast('Store info saved')}).catch(function(){toast('Error saving')});
+});
+
+$('save-pw').addEventListener('click',function(){
+  var cur=$('s-curpw').value,nxt=$('s-newpw').value;
+  if(!cur||!nxt||nxt.length<4){toast('Password must be 4+ characters');return}
+  api('/api/admin/password',{method:'PUT',body:JSON.stringify({current:cur,next:nxt})})
+    .then(function(){toast('Password changed');$('s-curpw').value='';$('s-newpw').value=''})
+    .catch(function(){toast('Wrong current password')});
+});
+
+/* ── Event Delegation ── */
+document.addEventListener('click',function(e){
+  var el;
+  if((el=e.target.closest('[data-edit]'))){openForm(+el.dataset.edit);return}
+  if((el=e.target.closest('[data-del]'))){delProduct(+el.dataset.del);return}
+  if((el=e.target.closest('[data-grad]'))){
+    document.querySelectorAll('.gopt').forEach(function(x){x.classList.remove('on')});el.classList.add('on');return;
+  }
+  if((el=e.target.closest('[data-action="saveprod"]'))){saveProd();return}
+  if((el=e.target.closest('[data-close]'))){var id=el.dataset.close;$(id).classList.remove('open');return}
+  if(e.target.id==='form-ov')closeForm();
+});
+
+document.addEventListener('change',function(e){
+  if(e.target.matches('.status-sel')){
+    var oid=e.target.dataset.oid,status=e.target.value;
+    api('/api/admin/orders/'+oid,{method:'PUT',body:JSON.stringify({status:status})})
+      .then(function(){loadOrders();loadStats();toast('Order updated')})
+      .catch(function(){toast('Error updating order')});
+  }
+});
+
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeForm()});
+
+/* ── Init ── */
+checkAuth();
+})();
+</script>
+</body>
+</html>

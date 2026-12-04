@@ -1,0 +1,146 @@
+const express = require('express');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const path = require('path');
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const db = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const JWT_SECRET = process.env.JWT_SECRET || require('crypto').randomBytes(32).toString('hex');
+
+// ── Stripe (optional — only if keys are set) ──
+let stripeLib = null;
+if (process.env.STRIPE_SECRET_KEY) {
+  try { stripeLib = require('stripe')(process.env.STRIPE_SECRET_KEY); }
+  catch { console.warn('stripe package not installed — run: npm install stripe'); }
+}
+
+// ── Security ──
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", "https://js.stripe.com"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+      fontSrc: ["'self'", "https://fonts.gstatic.com"],
+      imgSrc: ["'self'", "data:", "https:", "http:", "https://*.stripe.com"],
+      frameSrc: ["https://js.stripe.com"],
+      connectSrc: ["'self'", "https://api.stripe.com"]
+    }
+  },
+  crossOriginEmbedderPolicy: false
+}));
+app.use(cors({ origin: true, credentials: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Rate limiters
+app.use('/api', rateLimit({ windowMs: 60000, max: 120 }));
+const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: 8, message: { error: 'Too many attempts — wait 15 minutes' } });
+
+// Auth middleware
+function auth(req, res, next) {
+  const token = req.cookies.token || (req.headers.authorization || '').replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Unauthorized' });
+  try { req.admin = jwt.verify(token, JWT_SECRET); next(); }
+  catch { res.status(401).json({ error: 'Session expired' }); }
+}
+
+// ── Public API ──
+app.get('/api/products', (_, res) => res.json(db.getProducts()));
+app.get('/api/settings/payment', (_, res) => res.json(db.getPaymentSettings()));
+
+app.post('/api/orders', (req, res) => {
+  const { items, total, paymentMethod, customerNote } = req.body;
+  if (!items?.length || !total || !paymentMethod) return res.status(400).json({ error: 'Missing fields' });
+  if (typeof total !== 'number' || total <= 0) return res.status(400).json({ error: 'Invalid total' });
+  res.json(db.createOrder({ items, total, paymentMethod, customerNote: String(customerNote || '').slice(0, 500) }));
+});
+
+// ── Admin Auth ──
+app.post('/api/admin/login', loginLimiter, (req, res) => {
+  const { password } = req.body;
+  if (!password) return res.status(400).json({ error: 'Password required' });
+  const stored = db.getSetting('admin_password');
+  if (!stored || !bcrypt.compareSync(String(password), stored)) return res.status(401).json({ error: 'Wrong password' });
+  const token = jwt.sign({ admin: true }, JWT_SECRET, { expiresIn: '24h' });
+  res.cookie('token', token, { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', maxAge: 86400000 });
+  res.json({ ok: true, token });
+});
+app.post('/api/admin/logout', (_, res) => { res.clearCookie('token'); res.json({ ok: true }); });
+app.get('/api/admin/check', auth, (_, res) => res.json({ ok: true }));
+
+// ── Admin Products ──
+app.post('/api/admin/products', auth, (req, res) => {
+  const { name, price, description, category, image, gradient } = req.body;
+  if (!name?.trim() || price == null || isNaN(price)) return res.status(400).json({ error: 'Valid name and price required' });
+  res.json(db.addProduct({ name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient }));
+});
+app.put('/api/admin/products/:id', auth, (req, res) => {
+  const { name, price, description, category, image, gradient } = req.body;
+  if (!name?.trim() || price == null) return res.status(400).json({ error: 'Valid name and price required' });
+  db.updateProduct(req.params.id, { name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient });
+  res.json({ ok: true });
+});
+app.delete('/api/admin/products/:id', auth, (req, res) => { db.deleteProduct(req.params.id); res.json({ ok: true }); });
+
+// ── Admin Orders ──
+app.get('/api/admin/orders', auth, (_, res) => res.json(db.getOrders()));
+app.put('/api/admin/orders/:id', auth, (req, res) => {
+  const { status } = req.body;
+  if (!['pending','confirmed','shipped','completed','cancelled'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+  db.updateOrderStatus(req.params.id, status);
+  res.json({ ok: true });
+});
+
+// ── Admin Settings ──
+app.get('/api/admin/settings', auth, (_, res) => res.json(db.getAllSettings()));
+app.put('/api/admin/settings', auth, (req, res) => {
+  const allowed = ['btc','eth','usdt','bank_name','account_name','iban','swift','store_name','store_tagline'];
+  for (const [k, v] of Object.entries(req.body)) {
+    if (allowed.includes(k)) db.setSetting(k, String(v).trim().slice(0, 500));
+  }
+  res.json({ ok: true });
+});
+app.put('/api/admin/password', auth, (req, res) => {
+  const { current, next } = req.body;
+  if (!current || !next || next.length < 4) return res.status(400).json({ error: 'Password must be 4+ characters' });
+  const stored = db.getSetting('admin_password');
+  if (!bcrypt.compareSync(String(current), stored)) return res.status(401).json({ error: 'Wrong current password' });
+  db.setSetting('admin_password', bcrypt.hashSync(String(next), 10));
+  res.json({ ok: true });
+});
+
+// ── Stats ──
+app.get('/api/admin/stats', auth, (_, res) => res.json(db.getStats()));
+
+// ── Stripe (Apple Pay / Google Pay / Card) ──
+app.get('/api/stripe-key', (_, res) => {
+  res.json({ key: process.env.STRIPE_PUBLISHABLE_KEY || '' });
+});
+app.post('/api/create-payment-intent', async (req, res) => {
+  if (!stripeLib) return res.status(400).json({ error: 'Stripe not configured' });
+  const { amount } = req.body;
+  if (!amount || amount <= 0) return res.status(400).json({ error: 'Invalid amount' });
+  try {
+    const intent = await stripeLib.paymentIntents.create({
+      amount: Math.round(amount * 100),
+      currency: 'usd',
+      automatic_payment_methods: { enabled: true }
+    });
+    res.json({ clientSecret: intent.client_secret });
+  } catch (err) { res.status(400).json({ error: 'Payment failed' }); }
+});
+
+// SPA fallback — no admin route on public site
+app.get('*', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+
+// Error handler — no stack traces leaked
+app.use((err, _req, res, _next) => { console.error(err); res.status(500).json({ error: 'Server error' }); });
+
+app.listen(PORT, () => console.log(`6666 store live on port ${PORT}`));
