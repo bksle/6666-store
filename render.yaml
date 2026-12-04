@@ -14,7 +14,6 @@ services:
   - type: web
     name: 6666-admin
     runtime: static
-    plan: free
     buildCommand: echo "static"
     staticPublishPath: admin
     headers:
