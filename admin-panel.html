@@ -92,6 +92,7 @@ a{color:var(--ac2);text-decoration:none}
 .status-completed{background:rgba(74,222,128,0.1);color:var(--grn);border:1px solid rgba(74,222,128,0.15)}
 .status-cancelled{background:rgba(248,113,113,0.1);color:var(--red);border:1px solid rgba(248,113,113,0.15)}
 .orow select{padding:6px 10px;font-size:11px;border-radius:8px}
+.orow-proof{width:100%;font:400 12px/1.4 'Inter',sans-serif;color:var(--fs);padding-top:4px}
 
 /* ═══ Settings ═══ */
 .set-group{margin-bottom:32px}
@@ -180,8 +181,7 @@ a{color:var(--ac2);text-decoration:none}
           <div class="form-row"><div><label>Store Name</label><input id="st-name"></div><div><label>Tagline</label><input id="st-tag"></div></div>
         </div>
         <div class="set-group"><h4>Crypto Wallets</h4>
-          <div class="form-full"><label>BTC Address</label><input id="st-btc" placeholder="bc1q..."></div>
-          <div class="form-row"><div><label>ETH Address</label><input id="st-eth" placeholder="0x..."></div><div><label>USDT Address (TRC20)</label><input id="st-usdt" placeholder="T..."></div></div>
+          <div class="form-row"><div><label>USDT Address (TRC20)</label><input id="st-usdt" placeholder="T..."></div><div><label>LTC Address</label><input id="st-ltc" placeholder="ltc1q... / L... / M..."></div></div>
         </div>
         <div class="set-group"><h4>Bank Transfer</h4>
           <div class="form-row"><div><label>Bank Name</label><input id="st-bank"></div><div><label>Account Name</label><input id="st-acct"></div></div>
@@ -286,7 +286,7 @@ function loadAll(){
 
     /* Fill settings form */
     $('st-name').value=settings.store_name||'';$('st-tag').value=settings.store_tagline||'';
-    $('st-btc').value=settings.btc||'';$('st-eth').value=settings.eth||'';$('st-usdt').value=settings.usdt||'';
+    $('st-usdt').value=settings.usdt||'';$('st-ltc').value=settings.ltc||'';
     $('st-bank').value=settings.bank_name||'';$('st-acct').value=settings.account_name||'';$('st-iban').value=settings.iban||'';$('st-swift').value=settings.swift||'';
     $('st-apm').value=settings.after_purchase_msg||'';$('st-apm-ar').value=settings.after_purchase_msg_ar||'';
 
@@ -435,7 +435,11 @@ function renderOrders(){
   if(!orders.length){$('orders-list').innerHTML='<p class="empty">No orders yet</p>';return}
   $('orders-list').innerHTML=orders.map(function(o){
     var d=o.created_at?new Date(o.created_at).toLocaleString():'';
-    return '<div class="orow"><span class="orow-num">'+esc(o.order_number||'#'+o.id)+'</span><span class="orow-total">'+fmt(o.total)+'</span><span class="orow-method">'+esc(o.payment_method||'—')+'</span><span class="orow-date">'+esc(d)+'</span><span class="status status-'+esc(o.status)+'">'+esc(o.status)+'</span><select data-oid="'+o.id+'"><option value="pending"'+(o.status==='pending'?' selected':'')+'>Pending</option><option value="confirmed"'+(o.status==='confirmed'?' selected':'')+'>Confirmed</option><option value="shipped"'+(o.status==='shipped'?' selected':'')+'>Shipped</option><option value="completed"'+(o.status==='completed'?' selected':'')+'>Completed</option><option value="cancelled"'+(o.status==='cancelled'?' selected':'')+'>Cancelled</option></select></div>';
+    var proof='';
+    if(o.sender_name)proof+='<div class="orow-proof"><strong>Sender:</strong> '+esc(o.sender_name)+'</div>';
+    if(o.sender_address)proof+='<div class="orow-proof"><strong>Wallet:</strong> <span style="word-break:break-all;font-family:monospace;font-size:12px">'+esc(o.sender_address)+'</span></div>';
+    if(o.proof_image)proof+='<div class="orow-proof"><a href="'+esc(API)+'/uploads/'+esc(o.proof_image)+'" target="_blank" style="color:var(--ac);text-decoration:underline">View Proof Screenshot</a></div>';
+    return '<div class="orow"><span class="orow-num">'+esc(o.order_number||'#'+o.id)+'</span><span class="orow-total">'+fmt(o.total)+'</span><span class="orow-method">'+esc(o.payment_method||'—')+'</span><span class="orow-date">'+esc(d)+'</span><span class="status status-'+esc(o.status)+'">'+esc(o.status)+'</span><select data-oid="'+o.id+'"><option value="pending"'+(o.status==='pending'?' selected':'')+'>Pending</option><option value="confirmed"'+(o.status==='confirmed'?' selected':'')+'>Confirmed</option><option value="shipped"'+(o.status==='shipped'?' selected':'')+'>Shipped</option><option value="completed"'+(o.status==='completed'?' selected':'')+'>Completed</option><option value="cancelled"'+(o.status==='cancelled'?' selected':'')+'>Cancelled</option></select>'+proof+'</div>';
   }).join('');
 }
 $('refresh-orders').onclick=function(){loadOrders().then(function(){toast('Refreshed')})};
@@ -443,7 +447,7 @@ $('refresh-orders').onclick=function(){loadOrders().then(function(){toast('Refre
 /* ═══ Settings ═══ */
 $('save-settings').onclick=function(){
   if(busy)return;setBusy(true);
-  var body={store_name:$('st-name').value,store_tagline:$('st-tag').value,btc:$('st-btc').value,eth:$('st-eth').value,usdt:$('st-usdt').value,bank_name:$('st-bank').value,account_name:$('st-acct').value,iban:$('st-iban').value,swift:$('st-swift').value,after_purchase_msg:$('st-apm').value,after_purchase_msg_ar:$('st-apm-ar').value};
+  var body={store_name:$('st-name').value,store_tagline:$('st-tag').value,usdt:$('st-usdt').value,ltc:$('st-ltc').value,bank_name:$('st-bank').value,account_name:$('st-acct').value,iban:$('st-iban').value,swift:$('st-swift').value,after_purchase_msg:$('st-apm').value,after_purchase_msg_ar:$('st-apm-ar').value};
   api('/api/admin/settings',{method:'PUT',body:JSON.stringify(body)}).then(function(){toast('Settings saved');setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
 $('save-pw').onclick=function(){

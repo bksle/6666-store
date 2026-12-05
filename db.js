@@ -35,7 +35,7 @@ if (!fs.existsSync(file('orders'))) write('orders', []);
 if (!fs.existsSync(file('settings'))) {
   write('settings', {
     admin_password: bcrypt.hashSync('6666', 10),
-    btc: '', eth: '', usdt: '',
+    usdt: '', ltc: '',
     bank_name: '', account_name: '', iban: '', swift: '',
     store_name: '6666', store_tagline: 'Exclusive Collection'
   });
@@ -78,10 +78,10 @@ module.exports = {
   getOrders() {
     return read('orders', []).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   },
-  createOrder({ items, total, paymentMethod, customerNote }) {
+  createOrder({ items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage }) {
     const orders = read('orders', []);
     const orderNumber = 'ORD-' + Date.now().toString(36).toUpperCase();
-    const order = { id: orders.length + 1, order_number: orderNumber, items: JSON.stringify(items), total, payment_method: paymentMethod, customer_note: customerNote || '', status: 'pending', created_at: new Date().toISOString() };
+    const order = { id: orders.length + 1, order_number: orderNumber, items: JSON.stringify(items), total, payment_method: paymentMethod, customer_note: customerNote || '', sender_name: senderName || '', sender_address: senderAddress || '', proof_image: proofImage || '', status: 'pending', created_at: new Date().toISOString() };
     orders.push(order);
     write('orders', orders);
     return { orderNumber };
@@ -110,7 +110,7 @@ module.exports = {
   },
   getPaymentSettings() {
     const s = read('settings', {});
-    return { btc: s.btc || '', eth: s.eth || '', usdt: s.usdt || '', bank_name: s.bank_name || '', account_name: s.account_name || '', iban: s.iban || '', swift: s.swift || '', after_purchase_msg: s.after_purchase_msg || '', after_purchase_msg_ar: s.after_purchase_msg_ar || '' };
+    return { usdt: s.usdt || '', ltc: s.ltc || '', bank_name: s.bank_name || '', account_name: s.account_name || '', iban: s.iban || '', swift: s.swift || '', after_purchase_msg: s.after_purchase_msg || '', after_purchase_msg_ar: s.after_purchase_msg_ar || '' };
   },
   getStats() {
     const products = read('products', []).filter(p => p.active !== false);

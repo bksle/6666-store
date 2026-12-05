@@ -4,9 +4,14 @@ const rateLimit = require('express-rate-limit');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
 const path = require('path');
+const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('./db');
+
+// Uploads directory for payment proof screenshots
+const UPLOADS = path.join(__dirname, 'data', 'uploads');
+if (!fs.existsSync(UPLOADS)) fs.mkdirSync(UPLOADS, { recursive: true });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -27,7 +32,7 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'", "https://js.stripe.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https:", "http:", "https://*.stripe.com"],
+      imgSrc: ["'self'", "data:", "blob:", "https:", "http:", "https://*.stripe.com"],
       frameSrc: ["https://js.stripe.com"],
       connectSrc: ["'self'", "https://api.stripe.com"]
     }
@@ -35,9 +40,10 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false
 }));
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(UPLOADS));
 
 // Rate limiters
 app.use('/api', rateLimit({ windowMs: 60000, max: 120 }));
@@ -56,10 +62,10 @@ app.get('/api/products', (_, res) => res.json(db.getProducts()));
 app.get('/api/settings/payment', (_, res) => res.json(db.getPaymentSettings()));
 
 app.post('/api/orders', (req, res) => {
-  const { items, total, paymentMethod, customerNote } = req.body;
+  const { items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage } = req.body;
   if (!items?.length || !total || !paymentMethod) return res.status(400).json({ error: 'Missing fields' });
   if (typeof total !== 'number' || total <= 0) return res.status(400).json({ error: 'Invalid total' });
-  res.json(db.createOrder({ items, total, paymentMethod, customerNote: String(customerNote || '').slice(0, 500) }));
+  res.json(db.createOrder({ items, total, paymentMethod, customerNote: String(customerNote || '').slice(0, 500), senderName: String(senderName || '').slice(0, 200), senderAddress: String(senderAddress || '').slice(0, 200), proofImage: String(proofImage || '').slice(0, 100) }));
 });
 
 // ── Admin Auth ──
@@ -101,7 +107,7 @@ app.put('/api/admin/orders/:id', auth, (req, res) => {
 // ── Admin Settings ──
 app.get('/api/admin/settings', auth, (_, res) => res.json(db.getAllSettings()));
 app.put('/api/admin/settings', auth, (req, res) => {
-  const allowed = ['btc','eth','usdt','bank_name','account_name','iban','swift','store_name','store_tagline','categories','after_purchase_msg','after_purchase_msg_ar'];
+  const allowed = ['usdt','ltc','bank_name','account_name','iban','swift','store_name','store_tagline','categories','after_purchase_msg','after_purchase_msg_ar'];
   for (const [k, v] of Object.entries(req.body)) {
     if (allowed.includes(k)) db.setSetting(k, String(v).trim().slice(0, 1000));
   }
@@ -135,6 +141,22 @@ app.post('/api/create-payment-intent', async (req, res) => {
     });
     res.json({ clientSecret: intent.client_secret });
   } catch (err) { res.status(400).json({ error: 'Payment failed' }); }
+});
+
+// ── Proof Image Upload ──
+app.post('/api/upload-proof', rateLimit({ windowMs: 60000, max: 10 }), (req, res) => {
+  const { image } = req.body;
+  if (!image || typeof image !== 'string') return res.status(400).json({ error: 'Image required' });
+  const match = image.match(/^data:image\/(png|jpe?g|webp|gif);base64,(.+)$/);
+  if (!match) return res.status(400).json({ error: 'Invalid image format' });
+  const ext = match[1] === 'jpeg' ? 'jpg' : match[1];
+  const buf = Buffer.from(match[2], 'base64');
+  if (buf.length > 5 * 1024 * 1024) return res.status(400).json({ error: 'Image too large (max 5MB)' });
+  const filename = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+  try {
+    fs.writeFileSync(path.join(UPLOADS, filename), buf);
+    res.json({ filename });
+  } catch (err) { console.error('Upload error:', err); res.status(500).json({ error: 'Upload failed' }); }
 });
 
 // ── AI Chat (Gemini) ──
