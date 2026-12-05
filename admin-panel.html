@@ -95,7 +95,7 @@ a{color:var(--ac);text-decoration:none}
   <div class="login-box">
     <div class="login-logo">6666</div>
     <div class="login-sub">Admin Panel</div>
-    <div class="form-full"><label class="url-label">Store URL</label><input type="url" id="api-url" placeholder="https://6666.onrender.com" class="url-input"></div>
+    <div class="form-full"><label class="url-label">Store URL</label><input type="url" id="api-url" value="https://store-6666.onrender.com" placeholder="https://store-6666.onrender.com" class="url-input"></div>
     <input type="password" id="login-pw" placeholder="Password">
     <div class="login-err" id="login-err"></div>
     <button class="btn" id="login-btn">Login</button>
@@ -294,11 +294,8 @@ document.addEventListener('change',function(e){
 
 /* ═══ Init ═══ */
 (function(){
-  try{var u=localStorage.getItem('6666_admin_url');if(u)$('api-url').value=u}catch(e){}
-  if(tryRestore()){
-    var timeout=setTimeout(function(){clearAuth();$('login-view').hidden=false;$('login-err').textContent='Session expired — login again'},5000);
-    api('/api/admin/check').then(function(){clearTimeout(timeout);showAdmin()}).catch(function(){clearTimeout(timeout);clearAuth();$('login-view').hidden=false});
-  }else{$('login-view').hidden=false}
+  try{localStorage.removeItem('6666_admin');localStorage.removeItem('6666_admin_url')}catch(e){}
+  $('login-view').hidden=false;
   $('api-url').addEventListener('blur',function(){try{localStorage.setItem('6666_admin_url',this.value)}catch(e){}});
 })();
 </script>
