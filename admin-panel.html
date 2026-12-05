@@ -296,7 +296,8 @@ document.addEventListener('change',function(e){
 (function(){
   try{var u=localStorage.getItem('6666_admin_url');if(u)$('api-url').value=u}catch(e){}
   if(tryRestore()){
-    api('/api/admin/check').then(function(){showAdmin()}).catch(function(){clearAuth();$('login-view').hidden=false});
+    var timeout=setTimeout(function(){clearAuth();$('login-view').hidden=false;$('login-err').textContent='Session expired — login again'},5000);
+    api('/api/admin/check').then(function(){clearTimeout(timeout);showAdmin()}).catch(function(){clearTimeout(timeout);clearAuth();$('login-view').hidden=false});
   }else{$('login-view').hidden=false}
   $('api-url').addEventListener('blur',function(){try{localStorage.setItem('6666_admin_url',this.value)}catch(e){}});
 })();
