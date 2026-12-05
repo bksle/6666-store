@@ -21,12 +21,12 @@ function write(name, data) {
 // ── Seed defaults ──
 if (!fs.existsSync(file('products'))) {
   write('products', [
-    { id: 1, name: 'Obsidian Chronograph', price: 299, description: 'Precision timepiece — matte black ceramic case, sapphire crystal display, Japanese movement.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', active: true },
-    { id: 2, name: 'Noir Eau de Parfum', price: 89, description: 'Dark amber, smoky vetiver, black orchid. Handcrafted in Grasse. 50ml.', category: 'Fragrances', image: '', gradient: 'linear-gradient(135deg,#2d1b3d,#1a0e2e 50%,#3d1c54)', active: true },
-    { id: 3, name: 'Shadow Tech Hoodie', price: 149, description: 'Heavyweight 400gsm cotton, hidden zip pocket, reflective back print.', category: 'Apparel', image: '', gradient: 'linear-gradient(135deg,#1a2318,#0d1a0d 50%,#1e3320)', active: true },
-    { id: 4, name: 'Midnight Cardholder', price: 129, description: 'Full-grain Italian leather, six slots, RFID blocking layer.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#2e1a1a,#3d1616 50%,#1a0a0a)', active: true },
-    { id: 5, name: 'Dark Roast Reserve', price: 45, description: 'Single-origin Ethiopian Yirgacheffe. Cocoa, spice, smoke. 250g whole bean.', category: 'Lifestyle', image: '', gradient: 'linear-gradient(135deg,#2c1810,#1a0f0a 50%,#3d2817)', active: true },
-    { id: 6, name: 'Phantom Polarized', price: 199, description: 'Titanium frame, anti-reflective CR-39 lenses, leather hard case.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a1f,#2a2a30 30%,#1a1a1f)', active: true },
+    { id: 1, name: 'Obsidian Chronograph', price: 1120, description: 'Precision timepiece — matte black ceramic case, sapphire crystal display, Japanese movement.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', active: true },
+    { id: 2, name: 'Noir Eau de Parfum', price: 335, description: 'Dark amber, smoky vetiver, black orchid. Handcrafted in Grasse. 50ml.', category: 'Fragrances', image: '', gradient: 'linear-gradient(135deg,#2d1b3d,#1a0e2e 50%,#3d1c54)', active: true },
+    { id: 3, name: 'Shadow Tech Hoodie', price: 560, description: 'Heavyweight 400gsm cotton, hidden zip pocket, reflective back print.', category: 'Apparel', image: '', gradient: 'linear-gradient(135deg,#1a2318,#0d1a0d 50%,#1e3320)', active: true },
+    { id: 4, name: 'Midnight Cardholder', price: 485, description: 'Full-grain Italian leather, six slots, RFID blocking layer.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#2e1a1a,#3d1616 50%,#1a0a0a)', active: true },
+    { id: 5, name: 'Dark Roast Reserve', price: 170, description: 'Single-origin Ethiopian Yirgacheffe. Cocoa, spice, smoke. 250g whole bean.', category: 'Lifestyle', image: '', gradient: 'linear-gradient(135deg,#2c1810,#1a0f0a 50%,#3d2817)', active: true },
+    { id: 6, name: 'Phantom Polarized', price: 745, description: 'Titanium frame, anti-reflective CR-39 lenses, leather hard case.', category: 'Accessories', image: '', gradient: 'linear-gradient(135deg,#1a1a1f,#2a2a30 30%,#1a1a1f)', active: true },
   ]);
 }
 
