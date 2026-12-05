@@ -110,7 +110,7 @@ module.exports = {
   },
   getPaymentSettings() {
     const s = read('settings', {});
-    return { btc: s.btc || '', eth: s.eth || '', usdt: s.usdt || '', bank_name: s.bank_name || '', account_name: s.account_name || '', iban: s.iban || '', swift: s.swift || '' };
+    return { btc: s.btc || '', eth: s.eth || '', usdt: s.usdt || '', bank_name: s.bank_name || '', account_name: s.account_name || '', iban: s.iban || '', swift: s.swift || '', after_purchase_msg: s.after_purchase_msg || '', after_purchase_msg_ar: s.after_purchase_msg_ar || '' };
   },
   getStats() {
     const products = read('products', []).filter(p => p.active !== false);

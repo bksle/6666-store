@@ -187,6 +187,11 @@ a{color:var(--ac2);text-decoration:none}
           <div class="form-row"><div><label>Bank Name</label><input id="st-bank"></div><div><label>Account Name</label><input id="st-acct"></div></div>
           <div class="form-row"><div><label>IBAN</label><input id="st-iban"></div><div><label>SWIFT / BIC</label><input id="st-swift"></div></div>
         </div>
+        <div class="set-group"><h4>After Purchase Message</h4>
+          <p style="font:400 12px/1.5 'Inter',sans-serif;color:var(--fs);margin-bottom:12px">This message appears to customers after they complete a purchase. Leave empty for default.</p>
+          <div class="form-full"><label>English Message</label><textarea id="st-apm" rows="3" placeholder="Thank you for your purchase! We'll process your order within 24 hours..."></textarea></div>
+          <div class="form-full"><label>Arabic Message (optional)</label><textarea id="st-apm-ar" rows="3" placeholder="شكرا لشرائك! سنعالج طلبك خلال 24 ساعة..." dir="rtl"></textarea></div>
+        </div>
         <button class="btn-sm" id="save-settings">Save Settings</button>
       </div>
       <div class="card">
@@ -283,6 +288,7 @@ function loadAll(){
     $('st-name').value=settings.store_name||'';$('st-tag').value=settings.store_tagline||'';
     $('st-btc').value=settings.btc||'';$('st-eth').value=settings.eth||'';$('st-usdt').value=settings.usdt||'';
     $('st-bank').value=settings.bank_name||'';$('st-acct').value=settings.account_name||'';$('st-iban').value=settings.iban||'';$('st-swift').value=settings.swift||'';
+    $('st-apm').value=settings.after_purchase_msg||'';$('st-apm-ar').value=settings.after_purchase_msg_ar||'';
 
     /* Render everything */
     renderProducts();renderCategories();updateCatDropdown();renderOrders();
@@ -437,7 +443,7 @@ $('refresh-orders').onclick=function(){loadOrders().then(function(){toast('Refre
 /* ═══ Settings ═══ */
 $('save-settings').onclick=function(){
   if(busy)return;setBusy(true);
-  var body={store_name:$('st-name').value,store_tagline:$('st-tag').value,btc:$('st-btc').value,eth:$('st-eth').value,usdt:$('st-usdt').value,bank_name:$('st-bank').value,account_name:$('st-acct').value,iban:$('st-iban').value,swift:$('st-swift').value};
+  var body={store_name:$('st-name').value,store_tagline:$('st-tag').value,btc:$('st-btc').value,eth:$('st-eth').value,usdt:$('st-usdt').value,bank_name:$('st-bank').value,account_name:$('st-acct').value,iban:$('st-iban').value,swift:$('st-swift').value,after_purchase_msg:$('st-apm').value,after_purchase_msg_ar:$('st-apm-ar').value};
   api('/api/admin/settings',{method:'PUT',body:JSON.stringify(body)}).then(function(){toast('Settings saved');setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
 $('save-pw').onclick=function(){
