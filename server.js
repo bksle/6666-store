@@ -34,7 +34,7 @@ app.use(helmet({
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "blob:", "https:", "http:", "https://*.stripe.com"],
       frameSrc: ["https://js.stripe.com"],
-      connectSrc: ["'self'", "https://api.stripe.com"]
+      connectSrc: ["'self'", "https://api.stripe.com", "https://generativelanguage.googleapis.com"]
     }
   },
   crossOriginEmbedderPolicy: false
@@ -101,14 +101,16 @@ app.get('/api/admin/check', auth, (_, res) => res.json({ ok: true }));
 
 // ── Admin Products ──
 app.post('/api/admin/products', auth, (req, res) => {
-  const { name, price, description, category, image, gradient } = req.body;
+  const { name, price, description, category, image, gradient, variants } = req.body;
   if (!name?.trim() || price == null || isNaN(price)) return res.status(400).json({ error: 'Valid name and price required' });
-  res.json(db.addProduct({ name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient }));
+  const cleanVariants = Array.isArray(variants) ? variants.filter(v => v && v.label && v.price != null).map(v => ({ label: String(v.label).trim().slice(0, 100), price: +v.price })) : [];
+  res.json(db.addProduct({ name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient, variants: cleanVariants }));
 });
 app.put('/api/admin/products/:id', auth, (req, res) => {
-  const { name, price, description, category, image, gradient } = req.body;
+  const { name, price, description, category, image, gradient, variants } = req.body;
   if (!name?.trim() || price == null) return res.status(400).json({ error: 'Valid name and price required' });
-  db.updateProduct(req.params.id, { name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient });
+  const cleanVariants = Array.isArray(variants) ? variants.filter(v => v && v.label && v.price != null).map(v => ({ label: String(v.label).trim().slice(0, 100), price: +v.price })) : [];
+  db.updateProduct(req.params.id, { name: name.trim(), price: +price, description: (description || '').trim(), category: (category || 'General').trim(), image: (image || '').trim(), gradient, variants: cleanVariants });
   res.json({ ok: true });
 });
 app.delete('/api/admin/products/:id', auth, (req, res) => { db.deleteProduct(req.params.id); res.json({ ok: true }); });
@@ -218,30 +220,73 @@ app.post('/api/upload-proof', rateLimit({ windowMs: 60000, max: 10 }), (req, res
   } catch (err) { console.error('Upload error:', err); res.status(500).json({ error: 'Upload failed' }); }
 });
 
-// ── AI Chat (Gemini) ──
+// ── AI Chat (Gemini with smart fallback) ──
 const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
+
+function buildFallbackReply(msg, prods) {
+  const low = msg.toLowerCase();
+  const isAr = /[؀-ۿ]/.test(msg);
+  const matchedProducts = prods.filter(p => low.includes(p.name.toLowerCase()) || low.includes(p.category.toLowerCase()));
+  if (low.includes('price') || low.includes('cost') || low.includes('سعر') || low.includes('كم')) {
+    if (matchedProducts.length) {
+      const p = matchedProducts[0];
+      const vars = (p.variants || []).length ? '\n' + p.variants.map(v => `  • ${v.label}: $${v.price}`).join('\n') : '';
+      return isAr ? `${p.name} بسعر $${p.price}${vars}` : `${p.name} is $${p.price}${vars}`;
+    }
+    const list = prods.slice(0, 5).map(p => `• ${p.name} — $${p.price}`).join('\n');
+    return isAr ? `أسعار منتجاتنا:\n${list}` : `Our prices:\n${list}`;
+  }
+  if (low.includes('product') || low.includes('منتج') || low.includes('what do you sell') || low.includes('ايش عندكم') || low.includes('وش عندكم')) {
+    const list = prods.map(p => `• ${p.name} ($${p.price}) — ${p.description}`).join('\n');
+    return isAr ? `منتجاتنا:\n${list}` : `Our products:\n${list}`;
+  }
+  if (low.includes('ship') || low.includes('deliver') || low.includes('شحن') || low.includes('توصيل')) {
+    return isAr ? 'المنتجات الرقمية توصل فوراً. المنتجات المادية تُشحن خلال 24 ساعة.' : 'Digital products deliver instantly. Physical items ship within 24 hours.';
+  }
+  if (low.includes('pay') || low.includes('دفع') || low.includes('payment')) {
+    return isAr ? 'نقبل Apple Pay، فيزا، مدى، عملات رقمية (USDT/LTC)، وتحويل بنكي.' : 'We accept Apple Pay, Visa, mada, crypto (USDT/LTC), and bank transfer.';
+  }
+  if (low.includes('refund') || low.includes('return') || low.includes('استرجاع') || low.includes('استرداد')) {
+    return isAr ? 'نوفر ضمان استرداد كامل خلال 7 أيام إذا لم يطابق المنتج الوصف.' : 'Full refund within 7 days if the product doesn\'t match the description.';
+  }
+  if (low.includes('hello') || low.includes('hi') || low.includes('مرحبا') || low.includes('هلا') || low.includes('السلام')) {
+    return isAr ? 'مرحباً! كيف أقدر أساعدك اليوم؟ اسألني عن منتجاتنا أو الأسعار أو الشحن.' : 'Hello! How can I help you today? Ask me about our products, pricing, or shipping.';
+  }
+  return isAr ? 'مرحباً! أقدر أساعدك بمعلومات عن المنتجات والأسعار والشحن والدفع. وش تبي تعرف؟' : 'Hi! I can help with products, pricing, shipping, and payments. What would you like to know?';
+}
+
 app.post('/api/chat', rateLimit({ windowMs: 60000, max: 15 }), async (req, res) => {
   const { message } = req.body;
   if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Message required' });
-  if (!GEMINI_KEY) return res.status(400).json({ error: 'AI not configured' });
-  try {
-    const prods = db.getProducts();
-    const prodList = prods.map(p => `- ${p.name}: $${p.price} (${p.category}) — ${p.description}`).join('\n');
-    const systemPrompt = `You are the customer support assistant for "6666", a premium online store. Be helpful, friendly, and concise. Answer in the same language the customer writes in (Arabic or English). Here are the current products:\n${prodList}\n\nStore info: We accept Apple Pay, Visa, mada. Digital products deliver instantly. Physical items ship within 24 hours. 7-day refund guarantee. If asked about something outside the store, politely redirect to shopping.`;
-    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ parts: [{ text: message.slice(0, 500) }] }],
-        generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
-      })
-    });
-    if (!resp.ok) { const e = await resp.text(); console.error('Gemini error:', e); return res.status(500).json({ error: 'AI unavailable' }); }
-    const data = await resp.json();
-    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response.';
-    res.json({ reply });
-  } catch (err) { console.error('Chat error:', err); res.status(500).json({ error: 'AI unavailable' }); }
+  const prods = db.getProducts();
+
+  // Try Gemini first if key exists
+  if (GEMINI_KEY) {
+    try {
+      const prodList = prods.map(p => {
+        const vars = (p.variants || []).length ? ' [Options: ' + p.variants.map(v => `${v.label}: $${v.price}`).join(', ') + ']' : '';
+        return `- ${p.name}: $${p.price} (${p.category}) — ${p.description}${vars}`;
+      }).join('\n');
+      const systemPrompt = `You are the customer support assistant for "6666", a premium online store. Be helpful, friendly, and concise. Answer in the same language the customer writes in (Arabic or English). Here are the current products:\n${prodList}\n\nStore info: We accept Apple Pay, Visa, mada, USDT, LTC, and bank transfer. Digital products deliver instantly. Physical items ship within 24 hours. 7-day refund guarantee. If asked about something outside the store, politely redirect to shopping.`;
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          system_instruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ parts: [{ text: message.slice(0, 500) }] }],
+          generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
+        })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (reply) return res.json({ reply });
+      }
+    } catch (err) { console.error('Gemini error, falling back:', err.message); }
+  }
+
+  // Smart fallback — always works, no API key needed
+  res.json({ reply: buildFallbackReply(message, prods) });
 });
 
 // SPA fallback — no admin route on public site

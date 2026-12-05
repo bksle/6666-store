@@ -99,6 +99,7 @@ a{color:var(--ac2);text-decoration:none}
 .set-group h4{font:600 15px/1 'Space Grotesk',sans-serif;margin-bottom:16px;color:var(--ac2);display:flex;align-items:center;gap:8px}
 .set-group h4::before{content:'';width:3px;height:16px;background:var(--ac);border-radius:2px}
 
+.var-row{display:flex;gap:8px;align-items:center}.var-row input{flex:1}.var-rm{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:rgba(248,113,113,0.08);color:var(--red);font-size:16px;border:1px solid rgba(248,113,113,0.1);transition:all .2s;flex-shrink:0}.var-rm:hover{background:rgba(248,113,113,0.15)}
 .empty{text-align:center;padding:3rem;color:var(--fs);font-size:14px}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9000;padding:14px 32px;background:var(--ac);color:#fff;font:600 13px/1 'Inter',sans-serif;border-radius:12px;box-shadow:0 8px 32px rgba(168,85,247,0.4);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}.toast.show{opacity:1;transform:translateX(-50%) translateY(-8px)}
 .connected{display:flex;align-items:center;gap:6px}.connected .dot{width:7px;height:7px;border-radius:50%;background:var(--grn);box-shadow:0 0 8px rgba(74,222,128,0.5);animation:dotP 2s ease-in-out infinite}
@@ -111,12 +112,12 @@ a{color:var(--ac2);text-decoration:none}
 </style>
 
 <!-- LOGIN -->
-<div class="login-wrap" id="login-view">
+<div class="login-wrap" id="login-view" hidden>
   <div class="login-box">
     <div class="login-logo">6666</div>
     <div class="login-sub">Admin Panel</div>
     <div class="form-full"><label class="url-label">Store URL</label><input type="url" id="api-url" value="https://store-6666.onrender.com" placeholder="https://store-6666.onrender.com" class="url-input"></div>
-    <input type="password" id="login-pw" placeholder="Password">
+    <input type="password" id="login-pw" placeholder="Password" autofocus>
     <div class="login-err" id="login-err"></div>
     <button class="btn" id="login-btn">Login</button>
   </div>
@@ -153,7 +154,10 @@ a{color:var(--ac2);text-decoration:none}
         <div class="form-row"><div><label>Name</label><input id="p-name" placeholder="Product name"></div><div><label>Price ($)</label><input id="p-price" type="number" step="0.01" placeholder="0.00"></div></div>
         <div class="form-full"><label>Description</label><textarea id="p-desc" placeholder="Short description"></textarea></div>
         <div class="form-row"><div><label>Category</label><select id="p-cat"><option value="General">General</option></select></div><div><label>Image URL</label><input id="p-img" placeholder="https://..."></div></div>
-        <div style="display:flex;gap:10px"><button class="btn-sm" id="save-btn">Save Product</button><button class="btn-out" id="cancel-btn" hidden>Cancel Edit</button></div>
+        <div class="form-full" style="margin-top:4px"><label>Options / Variants <span style="font-weight:400;color:var(--fs);text-transform:none;letter-spacing:0">(e.g. 1 Month, 2 Months — each with its own price)</span></label>
+        <div id="var-list" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div>
+        <button class="btn-out" id="add-var-btn" type="button" style="font-size:11px;padding:7px 16px">+ Add Option</button></div>
+        <div style="display:flex;gap:10px;margin-top:16px"><button class="btn-sm" id="save-btn">Save Product</button><button class="btn-out" id="cancel-btn" hidden>Cancel Edit</button></div>
       </div>
       <div class="section-head"><h3>All Products</h3><button class="refresh-btn" id="refresh-products">Refresh</button></div>
       <div class="plist" id="plist"></div>
@@ -237,10 +241,10 @@ function login(){
   if(!pw){$('login-err').textContent='Enter password';return}
   $('login-err').textContent='';$('login-btn').disabled=true;$('login-btn').textContent='Connecting...';
   fetch(url+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Failed');return d})}).then(function(d){
-    API=url;TOKEN=d.token;saveAuth();showAdmin();
+    API=url;TOKEN=d.token;saveAuth();showAdmin();startPoll();
   }).catch(function(e){$('login-err').textContent=e.message||'Connection failed';$('login-btn').disabled=false;$('login-btn').textContent='Login'});
 }
-function logout(){TOKEN='';API='';clearAuth();$('admin-view').hidden=true;$('login-view').hidden=false;$('login-pw').value='';$('login-btn').disabled=false;$('login-btn').textContent='Login'}
+function logout(){TOKEN='';API='';clearAuth();stopPoll();$('admin-view').hidden=true;$('login-view').hidden=false;$('login-pw').value='';$('login-btn').disabled=false;$('login-btn').textContent='Login'}
 
 $('login-btn').onclick=login;
 $('login-pw').onkeydown=function(e){if(e.key==='Enter')login()};
@@ -250,7 +254,7 @@ $('logout-btn').onclick=logout;
 function showAdmin(){
   $('login-view').hidden=true;$('admin-view').hidden=false;
   $('server-label').textContent=API.replace(/^https?:\/\//,'');
-  loadAll();
+  loadAll();startPoll();
 }
 
 function loadAll(){
@@ -394,15 +398,17 @@ function renderProducts(){
   if(!products.length){$('plist').innerHTML='<p class="empty">No products yet — add one above</p>';return}
   $('plist').innerHTML=products.map(function(p){
     var bg=p.image?'background-image:url('+esc(p.image)+')':'background:'+esc(p.gradient||'linear-gradient(135deg,var(--bg4),var(--bg5))');
-    return '<div class="prow"><div class="prow-img" style="'+bg+'"></div><div class="prow-info"><div class="prow-name">'+esc(p.name)+'</div><div class="prow-meta"><span class="prow-cat">'+esc(p.category||'General')+'</span><span class="prow-desc">'+esc(p.description||'')+'</span></div></div><span class="prow-price">'+fmt(p.price)+'</span><div class="prow-actions"><button class="action-btn action-edit" data-edit="'+p.id+'" title="Edit">&#9998;</button><button class="action-btn action-del" data-del="'+p.id+'" title="Delete">&times;</button></div></div>';
+    var varBadge=(p.variants&&p.variants.length)?'<span style="font:400 10px/1 \'Inter\',sans-serif;color:var(--ac2);background:rgba(168,85,247,0.08);padding:2px 7px;border-radius:12px;margin-left:4px">'+p.variants.length+' opt'+(p.variants.length>1?'s':'')+'</span>':'';
+    return '<div class="prow"><div class="prow-img" style="'+bg+'"></div><div class="prow-info"><div class="prow-name">'+esc(p.name)+varBadge+'</div><div class="prow-meta"><span class="prow-cat">'+esc(p.category||'General')+'</span><span class="prow-desc">'+esc(p.description||'')+'</span></div></div><span class="prow-price">'+fmt(p.price)+'</span><div class="prow-actions"><button class="action-btn action-edit" data-edit="'+p.id+'" title="Edit">&#9998;</button><button class="action-btn action-del" data-del="'+p.id+'" title="Delete">&times;</button></div></div>';
   }).join('');
 }
 function editProduct(id){
   var p;products.forEach(function(x){if(x.id===id)p=x});if(!p)return;
   $('edit-id').value=p.id;$('p-name').value=p.name;$('p-price').value=p.price;$('p-desc').value=p.description||'';$('p-cat').value=p.category||'General';$('p-img').value=p.image||'';
+  currentVariants=(p.variants||[]).map(function(v){return{label:v.label,price:v.price}});renderVariants();
   $('form-title').textContent='Edit Product';$('cancel-btn').hidden=false;$('p-name').focus();window.scrollTo({top:0,behavior:'smooth'});
 }
-function cancelEdit(){$('edit-id').value='';$('p-name').value='';$('p-price').value='';$('p-desc').value='';$('p-cat').value=categories[0]||'General';$('p-img').value='';$('form-title').textContent='Add Product';$('cancel-btn').hidden=true}
+function cancelEdit(){$('edit-id').value='';$('p-name').value='';$('p-price').value='';$('p-desc').value='';$('p-cat').value=categories[0]||'General';$('p-img').value='';currentVariants=[];renderVariants();$('form-title').textContent='Add Product';$('cancel-btn').hidden=true}
 $('cancel-btn').onclick=cancelEdit;
 $('refresh-products').onclick=function(){loadProducts().then(function(){toast('Refreshed')}).catch(function(){toast('Failed to refresh')})};
 
@@ -412,10 +418,11 @@ $('save-btn').onclick=function(){
   if(!n||isNaN(pr)||pr<0){toast('Name and valid price required');return}
   setBusy(true);
   var id=$('edit-id').value;
-  var body={name:n,price:pr,description:d,category:c,image:img};
+  var vars=currentVariants.filter(function(v){return v.label&&v.label.trim()});
+  var body={name:n,price:pr,description:d,category:c,image:img,variants:vars};
   var req=id?api('/api/admin/products/'+id,{method:'PUT',body:JSON.stringify(body)}):api('/api/admin/products',{method:'POST',body:JSON.stringify(body)});
   req.then(function(){
-    toast(id?'Product updated':'Product added');cancelEdit();
+    toast(id?'Product updated':'Product added');currentVariants=[];renderVariants();cancelEdit();
     return Promise.all([loadProducts(),api('/api/admin/stats').then(function(s){$('s-products').textContent=s.totalProducts||0;$('tc-products').textContent=s.totalProducts||0})]);
   }).then(function(){setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
@@ -479,9 +486,41 @@ document.addEventListener('change',function(e){
   api('/api/admin/orders/'+el.dataset.oid,{method:'PUT',body:JSON.stringify({status:el.value})}).then(function(){toast('Status updated');return loadOrders()}).then(function(){setBusy(false)}).catch(function(e2){toast(e2.message);setBusy(false)});
 });
 
+/* ═══ Variants UI ═══ */
+var currentVariants=[];
+function renderVariants(){
+  $('var-list').innerHTML=currentVariants.map(function(v,i){
+    return '<div class="var-row"><input placeholder="Option name (e.g. 1 Month)" value="'+esc(v.label)+'" data-vari="'+i+'" data-varf="label"><input type="number" step="0.01" placeholder="Price" value="'+v.price+'" data-vari="'+i+'" data-varf="price" style="max-width:120px"><button class="var-rm" data-vardel="'+i+'">&times;</button></div>';
+  }).join('');
+}
+$('add-var-btn').onclick=function(){currentVariants.push({label:'',price:0});renderVariants();var rows=$('var-list').querySelectorAll('input[data-varf="label"]');if(rows.length)rows[rows.length-1].focus()};
+$('var-list').addEventListener('input',function(e){var el=e.target;if(el.dataset.vari!==undefined&&el.dataset.varf){var i=+el.dataset.vari;if(currentVariants[i]){if(el.dataset.varf==='price')currentVariants[i].price=parseFloat(el.value)||0;else currentVariants[i].label=el.value}}});
+$('var-list').addEventListener('click',function(e){var el=e.target.closest('[data-vardel]');if(el){currentVariants.splice(+el.dataset.vardel,1);renderVariants()}});
+
+/* ═══ Auto-refresh polling ═══ */
+var pollTimer=null;
+function startPoll(){if(pollTimer)clearInterval(pollTimer);pollTimer=setInterval(function(){if(!TOKEN)return;Promise.all([api('/api/admin/stats').catch(function(){return{}}),api('/api/admin/orders').catch(function(){return[]})]).then(function(r){var s=r[0];orders=r[1];$('s-products').textContent=s.totalProducts||0;$('s-orders').textContent=s.totalOrders||0;$('s-pending').textContent=s.pendingOrders||0;$('s-revenue').textContent=fmt(s.totalRevenue||0);$('tc-orders').textContent=s.totalOrders||0;renderOrders()}).catch(function(){})},15000)}
+function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+
 /* ═══ Init ═══ */
 (function(){
-  try{localStorage.removeItem('6666_admin');localStorage.removeItem('6666_admin_url')}catch(e){}
+  /* Try saved session first — instant login */
+  try{
+    var saved=localStorage.getItem('6666_admin');
+    if(saved){
+      var d=JSON.parse(saved);
+      if(d&&d.api&&d.token){
+        API=d.api;TOKEN=d.token;
+        /* Verify token is still valid */
+        fetch(API+'/api/admin/check',{headers:{'Authorization':'Bearer '+TOKEN}}).then(function(r){
+          if(r.ok){showAdmin();startPoll()}
+          else{TOKEN='';API='';clearAuth();$('login-view').hidden=false}
+        }).catch(function(){$('login-view').hidden=false});
+        return;
+      }
+    }
+  }catch(e){}
   $('login-view').hidden=false;
+  setTimeout(function(){$('login-pw').focus()},100);
 })();
 </script>

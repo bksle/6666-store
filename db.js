@@ -56,9 +56,9 @@ module.exports = {
   getProducts() {
     return read('products', []).filter(p => p.active !== false);
   },
-  addProduct({ name, price, description, category, image, gradient }) {
+  addProduct({ name, price, description, category, image, gradient, variants }) {
     const products = read('products', []);
-    const p = { id: nextId(), name, price, description: description || '', category: category || 'General', image: image || '', gradient: gradient || 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', active: true, created_at: new Date().toISOString() };
+    const p = { id: nextId(), name, price, description: description || '', category: category || 'General', image: image || '', gradient: gradient || 'linear-gradient(135deg,#1a1a2e,#16213e 50%,#0f3460)', variants: variants || [], active: true, created_at: new Date().toISOString() };
     products.push(p);
     write('products', products);
     return { id: p.id };
@@ -67,7 +67,7 @@ module.exports = {
     const products = read('products', []);
     const idx = products.findIndex(p => p.id === +id);
     if (idx === -1) return;
-    Object.assign(products[idx], { name: fields.name, price: fields.price, description: fields.description, category: fields.category, image: fields.image, gradient: fields.gradient });
+    Object.assign(products[idx], { name: fields.name, price: fields.price, description: fields.description, category: fields.category, image: fields.image, gradient: fields.gradient, variants: fields.variants || products[idx].variants || [] });
     write('products', products);
   },
   deleteProduct(id) {
