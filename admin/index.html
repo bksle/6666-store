@@ -353,17 +353,22 @@ function renameCategory(old){
 
 function deleteCategory(cat){
   if(busy)return;
-  if(!confirm('Delete "'+cat+'"?\nProducts in this category move to "General".'))return;
+  if(categories.length<=1){toast('Cannot delete the only category');return}
+  var remaining=categories.filter(function(c){return c!==cat});
+  var moveTo=remaining[0];
+  var count=countInCat(cat);
+  var msg=count?'Delete "'+cat+'"?\n'+count+' product'+(count>1?'s':'')+' will move to "'+moveTo+'".'
+              :'Delete "'+cat+'"?';
+  if(!confirm(msg))return;
   setBusy(true);
 
-  categories=categories.filter(function(c){return c!==cat});
-  if(!categories.length)categories=['General'];
+  categories=remaining;
 
   var updates=[];
   products.forEach(function(p){
     if(p.category===cat){
-      updates.push(api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description||'',category:'General',image:p.image||''})}));
-      p.category='General';
+      updates.push(api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description||'',category:moveTo,image:p.image||''})}));
+      p.category=moveTo;
     }
   });
 

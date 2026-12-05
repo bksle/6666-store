@@ -10,6 +10,8 @@ services:
         value: production
       - key: JWT_SECRET
         generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
 
   - type: web
     name: admin-6666

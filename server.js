@@ -137,6 +137,32 @@ app.post('/api/create-payment-intent', async (req, res) => {
   } catch (err) { res.status(400).json({ error: 'Payment failed' }); }
 });
 
+// ── AI Chat (Gemini) ──
+const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
+app.post('/api/chat', rateLimit({ windowMs: 60000, max: 15 }), async (req, res) => {
+  const { message } = req.body;
+  if (!message || typeof message !== 'string') return res.status(400).json({ error: 'Message required' });
+  if (!GEMINI_KEY) return res.status(400).json({ error: 'AI not configured' });
+  try {
+    const prods = db.getProducts();
+    const prodList = prods.map(p => `- ${p.name}: $${p.price} (${p.category}) — ${p.description}`).join('\n');
+    const systemPrompt = `You are the customer support assistant for "6666", a premium online store. Be helpful, friendly, and concise. Answer in the same language the customer writes in (Arabic or English). Here are the current products:\n${prodList}\n\nStore info: We accept Apple Pay, Visa, mada. Digital products deliver instantly. Physical items ship within 24 hours. 7-day refund guarantee. If asked about something outside the store, politely redirect to shopping.`;
+    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ parts: [{ text: message.slice(0, 500) }] }],
+        generationConfig: { maxOutputTokens: 300, temperature: 0.7 }
+      })
+    });
+    if (!resp.ok) { const e = await resp.text(); console.error('Gemini error:', e); return res.status(500).json({ error: 'AI unavailable' }); }
+    const data = await resp.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'Sorry, I could not generate a response.';
+    res.json({ reply });
+  } catch (err) { console.error('Chat error:', err); res.status(500).json({ error: 'AI unavailable' }); }
+});
+
 // SPA fallback — no admin route on public site
 app.get('*', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 

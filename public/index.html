@@ -149,6 +149,29 @@ nav.scrolled{background:rgba(6,6,12,0.88);backdrop-filter:blur(20px);-webkit-bac
 .pnote{font:400 13px/1.5 'Inter',sans-serif;color:var(--fs);margin-top:14px;padding:12px;background:rgba(168,85,247,0.04);border-radius:8px;border:1px solid rgba(168,85,247,0.1)}
 .pdet{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.03);font-size:14px}.pdet label{color:var(--fs);font-weight:500}.pdet span{color:var(--fd2)}
 .empty-pay{text-align:center;padding:2rem 1rem;color:var(--fs);font-size:14px;line-height:1.6}
+/* ═══ AI Chat ═══ */
+.chat-fab{position:fixed;bottom:24px;right:24px;z-index:150;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--ac3),var(--ac));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(168,85,247,0.4);transition:transform .3s,box-shadow .3s;font-size:24px;border:0}
+.chat-fab:hover{transform:scale(1.08);box-shadow:0 6px 32px rgba(168,85,247,0.5)}
+.chat-fab.has-dot::after{content:'';position:absolute;top:4px;right:4px;width:10px;height:10px;border-radius:50%;background:var(--grn);border:2px solid var(--bg)}
+[dir="rtl"] .chat-fab{right:auto;left:24px}
+.chat-panel{position:fixed;bottom:92px;right:24px;z-index:150;width:min(380px,calc(100vw - 48px));height:min(520px,calc(100vh - 140px));background:rgba(10,10,16,0.96);backdrop-filter:blur(24px);border:1px solid var(--gb);border-radius:var(--r);display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(16px) scale(0.96);transition:opacity .3s,visibility .3s,transform .3s}
+.chat-panel.open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+[dir="rtl"] .chat-panel{right:auto;left:24px}
+.chat-head{padding:16px 20px;border-bottom:1px solid var(--gb);display:flex;align-items:center;justify-content:space-between}
+.chat-head h3{font:600 14px/1 'Space Grotesk',sans-serif;display:flex;align-items:center;gap:8px}
+.chat-head h3 .ai-dot{width:8px;height:8px;border-radius:50%;background:var(--grn);animation:dotP 2s ease-in-out infinite}
+.chat-close{width:28px;height:28px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--fs);font-size:14px;transition:background .2s}.chat-close:hover{background:var(--bg4)}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.chat-msg{max-width:85%;padding:10px 14px;border-radius:14px;font:400 13px/1.6 'Inter',sans-serif;animation:rI .4s cubic-bezier(.16,1,.3,1)}
+.chat-msg.bot{align-self:flex-start;background:var(--bg3);color:var(--fd2);border-bottom-left-radius:4px}
+[dir="rtl"] .chat-msg.bot{border-bottom-left-radius:14px;border-bottom-right-radius:4px}
+.chat-msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--ac3),var(--ac));color:#fff;border-bottom-right-radius:4px}
+[dir="rtl"] .chat-msg.user{border-bottom-right-radius:14px;border-bottom-left-radius:4px}
+.chat-msg.typing{color:var(--fs)}.typing-dots{display:inline-flex;gap:3px}.typing-dots span{width:5px;height:5px;border-radius:50%;background:var(--fs);animation:tDot 1.4s ease-in-out infinite}.typing-dots span:nth-child(2){animation-delay:.2s}.typing-dots span:nth-child(3){animation-delay:.4s}
+@keyframes tDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.chat-input-row{padding:12px 16px;border-top:1px solid var(--gb);display:flex;gap:8px}
+.chat-input{flex:1;padding:10px 14px;background:var(--bg3);border:1px solid var(--gb);border-radius:24px;color:var(--fd);font:400 13px/1 'Inter',sans-serif;outline:0;transition:border-color .2s}.chat-input:focus{border-color:var(--ac)}
+.chat-send{width:36px;height:36px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;transition:opacity .2s;flex-shrink:0;border:0}.chat-send:hover{opacity:.85}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9000;padding:12px 28px;background:var(--ac);color:#fff;font:600 13px/1 'Inter',sans-serif;border-radius:40px;box-shadow:0 4px 24px rgba(168,85,247,0.3);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}.toast.show{opacity:1;transform:translateX(-50%) translateY(-8px)}
 
 footer{position:relative;z-index:1;border-top:1px solid var(--gb);padding:48px 0 32px}
@@ -240,6 +263,13 @@ footer{position:relative;z-index:1;border-top:1px solid var(--gb);padding:48px 0
 <div class="c-ov" id="cov"></div>
 <aside class="c-sb" id="csb"><div class="c-top"><h2 data-t="yourCart">Your Cart</h2><button class="c-close" id="c-close">&times;</button></div><div class="c-items" id="citems"></div><div class="c-bot" id="cbot"></div></aside>
 <div class="mov" id="ckov"><div class="mbox"><div class="mbox-head"><h2 data-t="checkout">Checkout</h2><button class="mclose" data-action="closemodal">&times;</button></div><div class="mbd" id="ckm"></div></div></div>
+<button class="chat-fab" id="chat-fab" title="AI Assistant">&#9993;</button>
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-head"><h3><span class="ai-dot"></span> <span data-t="aiAssistant">6666 AI</span></h3><button class="chat-close" id="chat-close">&times;</button></div>
+  <div class="chat-msgs" id="chat-msgs"><div class="chat-msg bot" data-t="aiWelcome">Hi! I'm 6666 AI assistant. Ask me about our products, shipping, payments — anything!</div></div>
+  <div class="chat-input-row"><input class="chat-input" id="chat-input" placeholder="Ask anything..." data-t-ph="chatPh"><button class="chat-send" id="chat-send">&#10148;</button></div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <footer><div class="wrap">
@@ -263,8 +293,10 @@ function api(u,o){o=o||{};o.headers=Object.assign({'Content-Type':'application/j
 var cl='en';
 var L={
 en:{home:'Home',shop:'Shop',faq:'FAQ',cart:'Cart',heroBadge:'Now Open',heroT1:'Premium Products,',heroT2:'Curated For You',heroSub:'Discover our exclusive collection of handpicked luxury items. From accessories to lifestyle essentials — everything you need, delivered.',shopNow:'Shop Now',whyUs:'Why 6666',dashboard:'Store Dashboard',live:'LIVE',products:'Products',orders:'Orders',uptime:'Uptime',support:'Support',customers:'Customers',encryption:'bit Encryption',collectionTag:'Collection',secTitle:'Everything Your Style Needs',secSub:'Browse our curated selection of premium products',addToCart:'Add to Cart',all:'All',noProducts:'No products yet',whyUsTag:'Why Us',builtDiff:'Built Different',builtDiffSub:'What sets 6666 apart from the rest',securePay:'Secure Payments',securePayD:'Apple Pay, Visa, mada — end-to-end encryption on every transaction',instantDel:'Instant Delivery',instantDelD:'Digital products delivered instantly. Physical items shipped within 24 hours',buyerProt:'Buyer Protection',buyerProtD:'Full refund guarantee if your order doesn\'t match the description',supportTag:'Support',faqTitle:'Frequently Asked',faqSub:'Quick answers to common questions',ctaT:'Ready to <span class="hl">Elevate</span> Your Style?',ctaSub:'Join hundreds of satisfied customers. Start shopping now.',browseCol:'Browse Collection',footDesc:'Your destination for premium, handpicked products. Quality you can trust, delivered with care.',storeLabel:'Store',about:'About',account:'Account',rights:'© 2024 6666. All rights reserved.',yourCart:'Your Cart',emptyCart:'Your cart is empty',total:'Total',checkout:'Checkout',remove:'Remove',added:'Added to cart',pay:'Pay',processing:'Processing...',orManual:'or pay manually',crypto:'Crypto',bank:'Bank',madePay:"I've Made Payment",noPay:'Payment methods not configured yet.<br>Contact the store owner.',orderPlaced:'Order Placed',orderMsg:"We'll confirm once payment is received.",done:'Done',payFail:'Payment failed',copied:'Copied!',copy:'Copy',sendExact:'Send exactly',equiv:'equivalent.',transferExact:'Transfer exactly',
+aiAssistant:'6666 AI',aiWelcome:'Hi! I\'m 6666 AI assistant. Ask me about our products, shipping, payments — anything!',chatPh:'Ask anything...',aiOffline:'AI assistant is offline. Contact us directly for help.',
 fq:[{q:'How do I place an order?',a:'Browse our products, add items to your cart, and proceed to checkout. Choose your preferred payment method and complete the purchase.'},{q:'What payment methods are accepted?',a:'We accept Apple Pay, Google Pay, Visa, MasterCard, and mada. All payments are processed securely through our encrypted payment gateway.'},{q:'How long does delivery take?',a:'Digital products are delivered instantly after payment. Physical items are shipped within 24 hours and typically arrive within 3-5 business days.'},{q:'Can I get a refund?',a:'Yes. If your order doesn\'t match the description or arrives damaged, contact us within 7 days for a full refund.'},{q:'How do I contact support?',a:'Reach us through our support channels. We respond within 2 hours during business hours.'}]},
 ar:{home:'الرئيسية',shop:'المتجر',faq:'الأسئلة',cart:'السلة',heroBadge:'متاح الآن',heroT1:'منتجات فاخرة،',heroT2:'مختارة لك',heroSub:'اكتشف مجموعتنا الحصرية من المنتجات الفاخرة. من الإكسسوارات إلى أساسيات الحياة — كل ما تحتاجه، يوصلك.',shopNow:'تسوق الآن',whyUs:'لماذا 6666',dashboard:'لوحة المتجر',live:'مباشر',products:'المنتجات',orders:'الطلبات',uptime:'وقت التشغيل',support:'الدعم',customers:'العملاء',encryption:'بت تشفير',collectionTag:'المجموعة',secTitle:'كل ما يحتاجه ذوقك',secSub:'تصفح مجموعتنا المختارة من المنتجات الفاخرة',addToCart:'أضف للسلة',all:'الكل',noProducts:'لا توجد منتجات بعد',whyUsTag:'لماذا نحن',builtDiff:'مختلفون',builtDiffSub:'ما يميز 6666 عن الباقي',securePay:'دفع آمن',securePayD:'Apple Pay، فيزا، مدى — تشفير كامل في كل معاملة',instantDel:'توصيل فوري',instantDelD:'المنتجات الرقمية تتسلم فوراً. المنتجات المادية تُشحن خلال 24 ساعة',buyerProt:'حماية المشتري',buyerProtD:'ضمان استرداد كامل إذا لم يطابق الطلب الوصف',supportTag:'الدعم',faqTitle:'الأسئلة الشائعة',faqSub:'إجابات سريعة على الأسئلة المتكررة',ctaT:'مستعد <span class="hl">ترتقي</span> بذوقك؟',ctaSub:'انضم لمئات العملاء الراضين. ابدأ التسوق الآن.',browseCol:'تصفح المجموعة',footDesc:'وجهتك للمنتجات الفاخرة المختارة بعناية. جودة تثق بها، توصيل يهمنا.',storeLabel:'المتجر',about:'عن المتجر',account:'الحساب',rights:'© 2024 6666. جميع الحقوق محفوظة.',yourCart:'سلتك',emptyCart:'سلتك فارغة',total:'المجموع',checkout:'إتمام الشراء',remove:'حذف',added:'تمت الإضافة للسلة',pay:'ادفع',processing:'جاري المعالجة...',orManual:'أو ادفع يدوياً',crypto:'عملات رقمية',bank:'تحويل بنكي',madePay:'تم الدفع',noPay:'لم يتم إعداد طرق الدفع بعد.<br>تواصل مع صاحب المتجر.',orderPlaced:'تم الطلب',orderMsg:'سنؤكد بمجرد استلام الدفعة.',done:'تم',payFail:'فشل الدفع',copied:'تم النسخ!',copy:'نسخ',sendExact:'أرسل بالضبط',equiv:'ما يعادلها.',transferExact:'حوّل بالضبط',
+aiAssistant:'6666 مساعد ذكي',aiWelcome:'مرحبا! أنا مساعد 6666 الذكي. اسألني عن منتجاتنا، الشحن، المدفوعات — أي شيء!',chatPh:'اسأل أي شيء...',aiOffline:'المساعد الذكي غير متصل حالياً. تواصل معنا مباشرة.',
 fq:[{q:'كيف أطلب منتج؟',a:'تصفح المنتجات، أضف للسلة، وأكمل الشراء. اختر طريقة الدفع وأتمم العملية.'},{q:'ما هي طرق الدفع المتاحة؟',a:'نقبل Apple Pay، Google Pay، فيزا، ماستركارد، ومدى. كل المدفوعات آمنة عبر بوابة دفع مشفرة.'},{q:'كم يستغرق التوصيل؟',a:'المنتجات الرقمية فورية. المنتجات المادية تُشحن خلال 24 ساعة وتصل خلال 3-5 أيام عمل.'},{q:'هل يمكنني الاسترجاع؟',a:'نعم. إذا لم يطابق الطلب الوصف أو وصل تالف، تواصل معنا خلال 7 أيام لاسترداد كامل.'},{q:'كيف أتواصل مع الدعم؟',a:'تواصل معنا عبر قنوات الدعم. نرد خلال ساعتين في أوقات العمل.'}]}
 };
 function T(k){return L[cl]&&L[cl][k]||L.en[k]||k}
@@ -275,6 +307,7 @@ function setLang(lang){
   document.querySelectorAll('[data-t]').forEach(function(el){var k=el.dataset.t,v=T(k);if(k==='ctaT'||k==='noPay'||k==='rights')el.innerHTML=v;else el.textContent=v});
   $('lang-btn').textContent=lang==='ar'?'EN':'عربي';
   $('cta-t').innerHTML=T('ctaT');
+  if($('chat-input'))$('chat-input').placeholder=T('chatPh');
   buildFaq();renderFilters();renderProducts();renderCart();
 }
 
@@ -398,5 +431,30 @@ if(t.closest('#c-close')||t===$('cov')){closeCart();return}
 if(t===$('ckov')){closeModal('ckov');return}});
 
 document.querySelectorAll('a[href^="#"]').forEach(function(a){a.addEventListener('click',function(e){var t=document.querySelector(this.getAttribute('href'));if(t){e.preventDefault();t.scrollIntoView({behavior:'smooth'})}})});
+
+/* ═══ AI Chat ═══ */
+var chatOpen=false,chatBusy=false;
+$('chat-fab').onclick=function(){chatOpen=!chatOpen;$('chat-panel').classList.toggle('open',chatOpen);if(chatOpen)$('chat-input').focus()};
+$('chat-close').onclick=function(){chatOpen=false;$('chat-panel').classList.remove('open')};
+function addMsg(text,cls){var d=document.createElement('div');d.className='chat-msg '+cls;d.textContent=text;$('chat-msgs').appendChild(d);$('chat-msgs').scrollTop=$('chat-msgs').scrollHeight;return d}
+function showTyping(){var d=document.createElement('div');d.className='chat-msg bot typing';d.id='typing-ind';d.innerHTML='<span class="typing-dots"><span></span><span></span><span></span></span>';$('chat-msgs').appendChild(d);$('chat-msgs').scrollTop=$('chat-msgs').scrollHeight}
+function hideTyping(){var t=$('typing-ind');if(t)t.remove()}
+
+function sendChat(){
+  if(chatBusy)return;
+  var msg=$('chat-input').value.trim();
+  if(!msg)return;
+  $('chat-input').value='';
+  addMsg(msg,'user');chatBusy=true;showTyping();
+  fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})}).then(function(r){return r.json()}).then(function(d){
+    hideTyping();
+    if(d.error){addMsg(d.error==='AI not configured'?T('aiOffline'):d.error,'bot')}
+    else{addMsg(d.reply,'bot')}
+    chatBusy=false;
+  }).catch(function(){hideTyping();addMsg(T('aiOffline'),'bot');chatBusy=false});
+}
+$('chat-send').onclick=sendChat;
+$('chat-input').onkeydown=function(e){if(e.key==='Enter')sendChat()};
+
 init();
 </script>
