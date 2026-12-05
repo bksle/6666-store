@@ -101,7 +101,7 @@ app.put('/api/admin/orders/:id', auth, (req, res) => {
 // ── Admin Settings ──
 app.get('/api/admin/settings', auth, (_, res) => res.json(db.getAllSettings()));
 app.put('/api/admin/settings', auth, (req, res) => {
-  const allowed = ['btc','eth','usdt','bank_name','account_name','iban','swift','store_name','store_tagline'];
+  const allowed = ['btc','eth','usdt','bank_name','account_name','iban','swift','store_name','store_tagline','categories'];
   for (const [k, v] of Object.entries(req.body)) {
     if (allowed.includes(k)) db.setSetting(k, String(v).trim().slice(0, 500));
   }
