@@ -41,6 +41,8 @@ if (!fs.existsSync(file('settings'))) {
   });
 }
 
+if (!fs.existsSync(file('users'))) write('users', []);
+
 // ── Helpers ──
 let _nextId = null;
 function nextId() {
@@ -78,10 +80,10 @@ module.exports = {
   getOrders() {
     return read('orders', []).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   },
-  createOrder({ items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage }) {
+  createOrder({ items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage, userId, customerEmail }) {
     const orders = read('orders', []);
     const orderNumber = 'ORD-' + Date.now().toString(36).toUpperCase();
-    const order = { id: orders.length + 1, order_number: orderNumber, items: JSON.stringify(items), total, payment_method: paymentMethod, customer_note: customerNote || '', sender_name: senderName || '', sender_address: senderAddress || '', proof_image: proofImage || '', status: 'pending', created_at: new Date().toISOString() };
+    const order = { id: orders.length + 1, order_number: orderNumber, items: JSON.stringify(items), total, payment_method: paymentMethod, customer_note: customerNote || '', sender_name: senderName || '', sender_address: senderAddress || '', proof_image: proofImage || '', user_id: userId || null, customer_email: customerEmail || '', status: 'pending', created_at: new Date().toISOString() };
     orders.push(order);
     write('orders', orders);
     return { orderNumber };
@@ -121,5 +123,33 @@ module.exports = {
       pendingOrders: orders.filter(o => o.status === 'pending').length,
       totalRevenue: orders.reduce((s, o) => s + (o.total || 0), 0)
     };
+  },
+
+  // Users
+  getUserByEmail(email) {
+    return read('users', []).find(u => u.email === email.toLowerCase()) || null;
+  },
+  getUser(id) {
+    return read('users', []).find(u => u.id === +id) || null;
+  },
+  createUser({ email, password, name, phone }) {
+    const users = read('users', []);
+    const id = users.reduce((m, u) => Math.max(m, u.id || 0), 0) + 1;
+    const user = { id, email: email.toLowerCase(), password, name: name || '', phone: phone || '', created_at: new Date().toISOString() };
+    users.push(user);
+    write('users', users);
+    return { id: user.id, email: user.email };
+  },
+  updateUser(id, fields) {
+    const users = read('users', []);
+    const u = users.find(x => x.id === +id);
+    if (!u) return null;
+    if (fields.name !== undefined) u.name = fields.name;
+    if (fields.phone !== undefined) u.phone = fields.phone;
+    write('users', users);
+    return { id: u.id, email: u.email, name: u.name, phone: u.phone };
+  },
+  getOrdersByUser(userId) {
+    return read('orders', []).filter(o => o.user_id === +userId).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   }
 };

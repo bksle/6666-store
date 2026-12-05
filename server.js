@@ -49,12 +49,26 @@ app.use('/uploads', express.static(UPLOADS));
 app.use('/api', rateLimit({ windowMs: 60000, max: 120 }));
 const loginLimiter = rateLimit({ windowMs: 15 * 60000, max: 8, message: { error: 'Too many attempts — wait 15 minutes' } });
 
-// Auth middleware
+// Admin auth middleware
 function auth(req, res, next) {
   const token = req.cookies.token || (req.headers.authorization || '').replace('Bearer ', '');
   if (!token) return res.status(401).json({ error: 'Unauthorized' });
-  try { req.admin = jwt.verify(token, JWT_SECRET); next(); }
-  catch { res.status(401).json({ error: 'Session expired' }); }
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (!decoded.admin) return res.status(403).json({ error: 'Admin access required' });
+    req.admin = decoded; next();
+  } catch { res.status(401).json({ error: 'Session expired' }); }
+}
+
+// Customer auth middleware
+function customerAuth(req, res, next) {
+  const token = (req.headers.authorization || '').replace('Bearer ', '');
+  if (!token) return res.status(401).json({ error: 'Login required' });
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (!decoded.userId) return res.status(401).json({ error: 'Invalid token' });
+    req.user = decoded; next();
+  } catch { res.status(401).json({ error: 'Session expired' }); }
 }
 
 // ── Public API ──
@@ -62,10 +76,14 @@ app.get('/api/products', (_, res) => res.json(db.getProducts()));
 app.get('/api/settings/payment', (_, res) => res.json(db.getPaymentSettings()));
 
 app.post('/api/orders', (req, res) => {
-  const { items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage } = req.body;
+  const { items, total, paymentMethod, customerNote, senderName, senderAddress, proofImage, customerEmail } = req.body;
   if (!items?.length || !total || !paymentMethod) return res.status(400).json({ error: 'Missing fields' });
   if (typeof total !== 'number' || total <= 0) return res.status(400).json({ error: 'Invalid total' });
-  res.json(db.createOrder({ items, total, paymentMethod, customerNote: String(customerNote || '').slice(0, 500), senderName: String(senderName || '').slice(0, 200), senderAddress: String(senderAddress || '').slice(0, 200), proofImage: String(proofImage || '').slice(0, 100) }));
+  // Link order to logged-in customer if token present
+  let userId = null;
+  const authHeader = req.headers.authorization;
+  if (authHeader) { try { const d = jwt.verify(authHeader.replace('Bearer ', ''), JWT_SECRET); if (d.userId) userId = d.userId; } catch {} }
+  res.json(db.createOrder({ items, total, paymentMethod, customerNote: String(customerNote || '').slice(0, 500), senderName: String(senderName || '').slice(0, 200), senderAddress: String(senderAddress || '').slice(0, 200), proofImage: String(proofImage || '').slice(0, 100), userId, customerEmail: String(customerEmail || '').slice(0, 200) }));
 });
 
 // ── Admin Auth ──
@@ -124,6 +142,47 @@ app.put('/api/admin/password', auth, (req, res) => {
 
 // ── Stats ──
 app.get('/api/admin/stats', auth, (_, res) => res.json(db.getStats()));
+
+// ── Customer Auth ──
+const customerLimiter = rateLimit({ windowMs: 15 * 60000, max: 10, message: { error: 'Too many attempts — wait 15 minutes' } });
+
+app.post('/api/register', customerLimiter, (req, res) => {
+  const { email, password, name, phone } = req.body;
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+  if (password.length < 4) return res.status(400).json({ error: 'Password must be 4+ characters' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: 'Invalid email' });
+  if (db.getUserByEmail(email)) return res.status(400).json({ error: 'Email already registered' });
+  const hashed = bcrypt.hashSync(String(password), 10);
+  const user = db.createUser({ email, password: hashed, name: (name || '').trim().slice(0, 100), phone: (phone || '').trim().slice(0, 20) });
+  const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ ok: true, token, user: { id: user.id, email: user.email, name: '', phone: '' } });
+});
+
+app.post('/api/customer/login', customerLimiter, (req, res) => {
+  const { email, password } = req.body;
+  if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+  const user = db.getUserByEmail(email);
+  if (!user || !bcrypt.compareSync(String(password), user.password)) return res.status(401).json({ error: 'Invalid email or password' });
+  const token = jwt.sign({ userId: user.id, email: user.email }, JWT_SECRET, { expiresIn: '30d' });
+  res.json({ ok: true, token, user: { id: user.id, email: user.email, name: user.name || '', phone: user.phone || '' } });
+});
+
+app.get('/api/account', customerAuth, (req, res) => {
+  const user = db.getUser(req.user.userId);
+  if (!user) return res.status(404).json({ error: 'Account not found' });
+  res.json({ id: user.id, email: user.email, name: user.name || '', phone: user.phone || '', created_at: user.created_at });
+});
+
+app.put('/api/account', customerAuth, (req, res) => {
+  const { name, phone } = req.body;
+  const updated = db.updateUser(req.user.userId, { name: (name || '').trim().slice(0, 100), phone: (phone || '').trim().slice(0, 20) });
+  if (!updated) return res.status(404).json({ error: 'Account not found' });
+  res.json(updated);
+});
+
+app.get('/api/account/orders', customerAuth, (req, res) => {
+  res.json(db.getOrdersByUser(req.user.userId));
+});
 
 // ── Stripe (Apple Pay / Google Pay / Card) ──
 app.get('/api/stripe-key', (_, res) => {

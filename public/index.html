@@ -156,6 +156,30 @@ nav.scrolled{background:rgba(6,6,12,0.88);backdrop-filter:blur(20px);-webkit-bac
 .proof-upload{position:relative;width:100%;min-height:120px;border:2px dashed rgba(168,85,247,0.2);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;transition:border-color .2s,background .2s;background:rgba(168,85,247,0.02)}.proof-upload:hover{border-color:rgba(168,85,247,0.4);background:rgba(168,85,247,0.04)}
 .proof-upload input{position:absolute;inset:0;opacity:0;cursor:pointer}.proof-upload svg{width:32px;height:32px;fill:none;stroke:var(--ac2);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.proof-upload span{font:500 13px/1 'Inter',sans-serif;color:var(--fs)}
 .proof-preview{width:100%;max-height:200px;object-fit:contain;border-radius:8px;margin-top:12px;display:none}.proof-preview.show{display:block}.proof-name{font:400 12px/1 'Inter',sans-serif;color:var(--ac2);margin-top:8px;text-align:center}
+/* ═══ Auth & Account ═══ */
+.auth-tabs{display:flex;gap:0;margin-bottom:20px;border-radius:8px;overflow:hidden;background:var(--bg3)}.auth-tab{flex:1;padding:12px;font:500 13px/1 'Inter',sans-serif;color:var(--fs);text-align:center;transition:all .2s}.auth-tab.on{color:#fff;background:var(--ac)}
+.auth-field{margin-bottom:14px}.auth-field label{display:block;font:500 12px/1 'Inter',sans-serif;color:var(--fs);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}.auth-field .opt{text-transform:none;letter-spacing:0;opacity:.5;font-weight:400}
+.auth-field input{width:100%;padding:12px 14px;background:var(--bg3);border:1px solid var(--gb);border-radius:8px;color:var(--fd);font:400 14px/1 'Inter',sans-serif;outline:0;transition:border-color .2s;box-sizing:border-box}.auth-field input:focus{border-color:var(--ac)}
+.auth-switch{text-align:center;margin-top:16px;font:400 13px/1.5 'Inter',sans-serif;color:var(--fs)}.auth-switch a{color:var(--ac2);cursor:pointer;text-decoration:underline}
+.auth-err{color:var(--red);font:400 12px/1.4 'Inter',sans-serif;margin-bottom:12px;padding:10px 14px;background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.1);border-radius:8px;display:none}.auth-err.show{display:block}
+.acc-ov{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.6);backdrop-filter:blur(4px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}.acc-ov.open{opacity:1;visibility:visible}
+.acc-sb{position:fixed;top:0;bottom:0;z-index:201;width:min(420px,90vw);background:rgba(10,10,16,0.94);backdrop-filter:blur(24px);border-inline-end:1px solid var(--gb);transition:transform .4s cubic-bezier(.16,1,.3,1);display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 20px env(safe-area-inset-bottom,0px) 20px}
+[dir="ltr"] .acc-sb{left:0;transform:translateX(-100%)}[dir="ltr"] .acc-sb.open{transform:translateX(0)}
+[dir="rtl"] .acc-sb{right:0;transform:translateX(100%)}[dir="rtl"] .acc-sb.open{transform:translateX(0)}
+.acc-profile{padding:20px 0;border-bottom:1px solid var(--gb);text-align:center}
+.acc-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--ac3),var(--ac));display:inline-flex;align-items:center;justify-content:center;font:700 1.4rem/1 'Space Grotesk',sans-serif;color:#fff;margin-bottom:10px}
+.acc-name{font:600 1rem/1.2 'Space Grotesk',sans-serif;margin-bottom:4px}.acc-email{font:400 13px/1 'Inter',sans-serif;color:var(--fs);margin-bottom:4px}.acc-phone{font:400 12px/1 'Inter',sans-serif;color:var(--fs);opacity:.7}.acc-since{font:400 11px/1 'Inter',sans-serif;color:var(--fs);opacity:.5;margin-top:6px}
+.acc-edit-btn{margin-top:12px;padding:8px 20px;border-radius:40px;font:500 12px/1 'Inter',sans-serif;color:var(--ac2);background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.15);transition:all .2s}.acc-edit-btn:hover{background:rgba(168,85,247,0.15)}
+.acc-edit-form{padding:16px 0;border-bottom:1px solid var(--gb)}
+.acc-orders{padding:16px 0;flex:1;overflow-y:auto}.acc-orders h3{font:600 14px/1 'Space Grotesk',sans-serif;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.acc-oitem{padding:14px;background:var(--bg3);border-radius:var(--r2);margin-bottom:8px;border:1px solid transparent;transition:border-color .2s}.acc-oitem:hover{border-color:var(--gb)}
+.acc-ohead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.acc-onum{font:600 13px/1 'Space Grotesk',sans-serif;color:var(--ac2)}
+.acc-ost{font:500 11px/1 'Inter',sans-serif;padding:3px 10px;border-radius:6px;text-transform:capitalize}
+.acc-ost.pending{color:#fbbf24;background:rgba(251,191,36,0.1)}.acc-ost.confirmed{color:var(--grn);background:rgba(74,222,128,0.1)}.acc-ost.shipped{color:#60a5fa;background:rgba(96,165,250,0.1)}.acc-ost.completed{color:var(--grn);background:rgba(74,222,128,0.15)}.acc-ost.cancelled{color:var(--red);background:rgba(248,113,113,0.1)}
+.acc-oinfo{display:flex;justify-content:space-between;font:400 12px/1 'Inter',sans-serif;color:var(--fs)}.acc-oinfo strong{color:var(--fd2);font-weight:600}
+.acc-logout{width:100%;padding:14px;background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.12);color:var(--red);font:500 13px/1 'Inter',sans-serif;border-radius:var(--r2);transition:background .2s;margin-bottom:8px}.acc-logout:hover{background:rgba(248,113,113,0.12)}
+.acc-empty{text-align:center;padding:2rem 1rem;color:var(--fs);font:400 13px/1.5 'Inter',sans-serif}
 /* ═══ AI Chat ═══ */
 .chat-fab{position:fixed;bottom:24px;right:24px;z-index:150;width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--ac3),var(--ac));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(168,85,247,0.4);transition:transform .3s,box-shadow .3s;font-size:24px;border:0}
 .chat-fab:hover{transform:scale(1.08);box-shadow:0 6px 32px rgba(168,85,247,0.5)}
@@ -208,6 +232,7 @@ footer{position:relative;z-index:1;border-top:1px solid var(--gb);padding:48px 0
     <a href="#shop" data-t="shop">Shop</a>
     <a href="#faq" data-t="faq" class="hide-sm">FAQ</a>
     <button class="lang-btn" id="lang-btn">عربي</button>
+    <button class="cart-btn" id="acc-toggle"><svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span id="acc-label" data-t="account">Account</span></button>
     <button class="cart-btn" id="cart-toggle"><svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/></svg><span data-t="cart">Cart</span> <span class="badge" id="badge"></span></button>
   </div>
 </nav>
@@ -270,6 +295,9 @@ footer{position:relative;z-index:1;border-top:1px solid var(--gb);padding:48px 0
 <div class="c-ov" id="cov"></div>
 <aside class="c-sb" id="csb"><div class="c-top"><h2 data-t="yourCart">Your Cart</h2><button class="c-close" id="c-close">&times;</button></div><div class="c-items" id="citems"></div><div class="c-bot" id="cbot"></div></aside>
 <div class="mov" id="ckov"><div class="mbox"><div class="mbox-head"><h2 data-t="checkout">Checkout</h2><button class="mclose" data-action="closemodal">&times;</button></div><div class="mbd" id="ckm"></div></div></div>
+<div class="mov" id="authm"><div class="mbox" style="max-width:400px"><div class="mbox-head"><h2 id="auth-title">Login</h2><button class="mclose" data-action="closeauth">&times;</button></div><div class="mbd" id="auth-c"></div></div></div>
+<div class="acc-ov" id="acc-ov"></div>
+<aside class="acc-sb" id="acc-sb"><div class="c-top"><h2 data-t="myAccount">My Account</h2><button class="c-close" id="acc-close">&times;</button></div><div id="acc-c" style="flex:1;overflow-y:auto;padding:0"></div><div style="padding:12px 0"><button class="acc-logout" id="acc-logout" data-t="logout">Logout</button></div></aside>
 <button class="chat-fab" id="chat-fab" title="AI Assistant">&#9993;</button>
 <div class="chat-panel" id="chat-panel">
   <div class="chat-head"><h3><span class="ai-dot"></span> <span data-t="aiAssistant">6666 AI</span></h3><button class="chat-close" id="chat-close">&times;</button></div>
@@ -294,17 +322,19 @@ var products=[],payment={},cart=[],activeCat='All',CATS=['All'];
 var stripeObj=null,stripeElements=null,stripeReady=false;
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function fmt(n){return '$'+Number(n).toFixed(2)}
-function api(u,o){o=o||{};o.headers=Object.assign({'Content-Type':'application/json'},o.headers||{});o.credentials='same-origin';return fetch(u,o).then(function(r){if(!r.ok)throw r;return r.json()})}
+function api(u,o){o=o||{};var h={'Content-Type':'application/json'};try{var tk=localStorage.getItem('6666_token');if(tk)h['Authorization']='Bearer '+tk}catch(e){}o.headers=Object.assign(h,o.headers||{});o.credentials='same-origin';return fetch(u,o).then(function(r){if(!r.ok)throw r;return r.json()})}
 
 /* ═══ i18n ═══ */
 var cl='en';
 var L={
-en:{home:'Home',shop:'Shop',faq:'FAQ',cart:'Cart',heroBadge:'Now Open',heroT1:'Premium Products,',heroT2:'Curated For You',heroSub:'Discover our exclusive collection of handpicked luxury items. From accessories to lifestyle essentials — everything you need, delivered.',shopNow:'Shop Now',whyUs:'Why 6666',dashboard:'Store Dashboard',live:'LIVE',products:'Products',orders:'Orders',uptime:'Uptime',support:'Support',customers:'Customers',encryption:'bit Encryption',collectionTag:'Collection',secTitle:'Everything Your Style Needs',secSub:'Browse our curated selection of premium products',addToCart:'Add to Cart',all:'All',noProducts:'No products yet',whyUsTag:'Why Us',builtDiff:'Built Different',builtDiffSub:'What sets 6666 apart from the rest',securePay:'Secure Payments',securePayD:'Apple Pay, Visa, mada — end-to-end encryption on every transaction',instantDel:'Instant Delivery',instantDelD:'Digital products delivered instantly. Physical items shipped within 24 hours',buyerProt:'Buyer Protection',buyerProtD:'Full refund guarantee if your order doesn\'t match the description',supportTag:'Support',faqTitle:'Frequently Asked',faqSub:'Quick answers to common questions',ctaT:'Ready to <span class="hl">Elevate</span> Your Style?',ctaSub:'Join hundreds of satisfied customers. Start shopping now.',browseCol:'Browse Collection',footDesc:'Your destination for premium, handpicked products. Quality you can trust, delivered with care.',storeLabel:'Store',about:'About',account:'Account',rights:'© 2024 6666. All rights reserved.',yourCart:'Your Cart',emptyCart:'Your cart is empty',total:'Total',checkout:'Checkout',remove:'Remove',added:'Added to cart',pay:'Pay',processing:'Processing...',orManual:'or pay manually',crypto:'Crypto',bank:'Bank',madePay:"I've Made Payment",noPay:'Payment methods not configured yet.<br>Contact the store owner.',orderPlaced:'Order Placed',orderMsg:"We'll confirm once payment is received.",done:'Done',payFail:'Payment failed',copied:'Copied!',copy:'Copy',sendExact:'Send exactly',equiv:'equivalent.',transferExact:'Transfer exactly',
-proofTitle:'Payment Confirmation',proofSub:'Upload proof of your transfer so we can verify and process your order',senderName:'Sender Name',senderNamePh:'Name on the bank transfer',senderAddress:'Sender Wallet Address',senderAddressPh:'Your wallet address',uploadProof:'Transfer Screenshot',chooseFile:'Click to upload screenshot',submitProof:'Submit Payment Proof',fillSender:'Please enter sender information',uploadRequired:'Please upload the transfer screenshot',uploading:'Uploading...',
+en:{home:'Home',shop:'Shop',faq:'FAQ',cart:'Cart',heroBadge:'Now Open',heroT1:'Premium Products,',heroT2:'Curated For You',heroSub:'Discover our exclusive collection of handpicked luxury items. From accessories to lifestyle essentials — everything you need, delivered.',shopNow:'Shop Now',whyUs:'Why 6666',dashboard:'Store Dashboard',live:'LIVE',products:'Products',orders:'Orders',uptime:'Uptime',support:'Support',customers:'Customers',encryption:'bit Encryption',collectionTag:'Collection',secTitle:'Everything Your Style Needs',secSub:'Browse our curated selection of premium products',addToCart:'Add to Cart',all:'All',noProducts:'No products yet',whyUsTag:'Why Us',builtDiff:'Built Different',builtDiffSub:'What sets 6666 apart from the rest',securePay:'Secure Payments',securePayD:'Apple Pay, Visa, mada — end-to-end encryption on every transaction',instantDel:'Instant Delivery',instantDelD:'Digital products delivered instantly. Physical items shipped within 24 hours',buyerProt:'Buyer Protection',buyerProtD:'Full refund guarantee if your order doesn\'t match the description',supportTag:'Support',faqTitle:'Frequently Asked',faqSub:'Quick answers to common questions',ctaT:'Ready to <span class="hl">Elevate</span> Your Style?',ctaSub:'Join hundreds of satisfied customers. Start shopping now.',browseCol:'Browse Collection',footDesc:'Your destination for premium, handpicked products. Quality you can trust, delivered with care.',storeLabel:'Store',about:'About',account:'Account',rights:'© 2024 6666. All rights reserved.',yourCart:'Your Cart',emptyCart:'Your cart is empty',total:'Total',checkout:'Checkout',remove:'Remove',added:'Added to cart',pay:'Pay',processing:'Processing...',orManual:'or pay manually',crypto:'Crypto',bank:'Bank',madePay:"I've Made Payment",noPay:'Payment methods not configured yet.<br>Contact the store owner.',orderPlaced:'Order Submitted!',orderMsg:'Thank you! Your order is under review. We\'ll verify your payment and reach out to you by email shortly.',done:'Done',payFail:'Payment failed',copied:'Copied!',copy:'Copy',sendExact:'Send exactly',equiv:'equivalent.',transferExact:'Transfer exactly',
+proofTitle:'Payment Confirmation',proofSub:'Upload your transfer proof so we can verify and process your order.',senderName:'Sender Name',senderNamePh:'Name on the bank transfer',senderAddress:'Sender Wallet Address',senderAddressPh:'Your wallet address',uploadProof:'Transfer Screenshot',chooseFile:'Click to upload screenshot',submitProof:'Submit Payment Proof',fillSender:'Please enter sender information',uploadRequired:'Please upload the transfer screenshot',uploading:'Uploading...',yourEmail:'Your Email',yourEmailPh:'email@example.com',
+login:'Login',register:'Create Account',emailLabel:'Email Address',passwordLabel:'Password',loginBtn:'Login',registerBtn:'Create Account',orRegister:"Don't have an account?",orLogin:'Already have an account?',myAccount:'My Account',myOrders:'My Orders',editProfile:'Edit Profile',nameLabel:'Full Name',phoneLabel:'Phone Number',optional:'optional',save:'Save Changes',logout:'Logout',noOrders:'No orders yet — start shopping!',loginSuccess:'Welcome back!',registerSuccess:'Account created!',profileSaved:'Profile updated!',emailRequired:'Email and password are required',memberSince:'Member since',
 aiAssistant:'6666 AI',aiWelcome:'Hi! I\'m 6666 AI assistant. Ask me about our products, shipping, payments — anything!',chatPh:'Ask anything...',aiOffline:'AI assistant is offline. Contact us directly for help.',
 fq:[{q:'How do I place an order?',a:'Browse our products, add items to your cart, and proceed to checkout. Choose your preferred payment method and complete the purchase.'},{q:'What payment methods are accepted?',a:'We accept Apple Pay, Google Pay, Visa, MasterCard, and mada. All payments are processed securely through our encrypted payment gateway.'},{q:'How long does delivery take?',a:'Digital products are delivered instantly after payment. Physical items are shipped within 24 hours and typically arrive within 3-5 business days.'},{q:'Can I get a refund?',a:'Yes. If your order doesn\'t match the description or arrives damaged, contact us within 7 days for a full refund.'},{q:'How do I contact support?',a:'Reach us through our support channels. We respond within 2 hours during business hours.'}]},
-ar:{home:'الرئيسية',shop:'المتجر',faq:'الأسئلة',cart:'السلة',heroBadge:'متاح الآن',heroT1:'منتجات فاخرة،',heroT2:'مختارة لك',heroSub:'اكتشف مجموعتنا الحصرية من المنتجات الفاخرة. من الإكسسوارات إلى أساسيات الحياة — كل ما تحتاجه، يوصلك.',shopNow:'تسوق الآن',whyUs:'لماذا 6666',dashboard:'لوحة المتجر',live:'مباشر',products:'المنتجات',orders:'الطلبات',uptime:'وقت التشغيل',support:'الدعم',customers:'العملاء',encryption:'بت تشفير',collectionTag:'المجموعة',secTitle:'كل ما يحتاجه ذوقك',secSub:'تصفح مجموعتنا المختارة من المنتجات الفاخرة',addToCart:'أضف للسلة',all:'الكل',noProducts:'لا توجد منتجات بعد',whyUsTag:'لماذا نحن',builtDiff:'مختلفون',builtDiffSub:'ما يميز 6666 عن الباقي',securePay:'دفع آمن',securePayD:'Apple Pay، فيزا، مدى — تشفير كامل في كل معاملة',instantDel:'توصيل فوري',instantDelD:'المنتجات الرقمية تتسلم فوراً. المنتجات المادية تُشحن خلال 24 ساعة',buyerProt:'حماية المشتري',buyerProtD:'ضمان استرداد كامل إذا لم يطابق الطلب الوصف',supportTag:'الدعم',faqTitle:'الأسئلة الشائعة',faqSub:'إجابات سريعة على الأسئلة المتكررة',ctaT:'مستعد <span class="hl">ترتقي</span> بذوقك؟',ctaSub:'انضم لمئات العملاء الراضين. ابدأ التسوق الآن.',browseCol:'تصفح المجموعة',footDesc:'وجهتك للمنتجات الفاخرة المختارة بعناية. جودة تثق بها، توصيل يهمنا.',storeLabel:'المتجر',about:'عن المتجر',account:'الحساب',rights:'© 2024 6666. جميع الحقوق محفوظة.',yourCart:'سلتك',emptyCart:'سلتك فارغة',total:'المجموع',checkout:'إتمام الشراء',remove:'حذف',added:'تمت الإضافة للسلة',pay:'ادفع',processing:'جاري المعالجة...',orManual:'أو ادفع يدوياً',crypto:'عملات رقمية',bank:'تحويل بنكي',madePay:'تم الدفع',noPay:'لم يتم إعداد طرق الدفع بعد.<br>تواصل مع صاحب المتجر.',orderPlaced:'تم الطلب',orderMsg:'سنؤكد بمجرد استلام الدفعة.',done:'تم',payFail:'فشل الدفع',copied:'تم النسخ!',copy:'نسخ',sendExact:'أرسل بالضبط',equiv:'ما يعادلها.',transferExact:'حوّل بالضبط',
-proofTitle:'تأكيد الدفع',proofSub:'ارفع إثبات التحويل حتى نتمكن من التحقق ومعالجة طلبك',senderName:'اسم المحوّل',senderNamePh:'الاسم في التحويل البنكي',senderAddress:'عنوان المحفظة',senderAddressPh:'أدخل عنوان محفظتك',uploadProof:'صورة التحويل',chooseFile:'اضغط لرفع الصورة',submitProof:'إرسال إثبات الدفع',fillSender:'يرجى إدخال معلومات المحوّل',uploadRequired:'يرجى رفع صورة التحويل',uploading:'جاري الرفع...',
+ar:{home:'الرئيسية',shop:'المتجر',faq:'الأسئلة',cart:'السلة',heroBadge:'متاح الآن',heroT1:'منتجات فاخرة،',heroT2:'مختارة لك',heroSub:'اكتشف مجموعتنا الحصرية من المنتجات الفاخرة. من الإكسسوارات إلى أساسيات الحياة — كل ما تحتاجه، يوصلك.',shopNow:'تسوق الآن',whyUs:'لماذا 6666',dashboard:'لوحة المتجر',live:'مباشر',products:'المنتجات',orders:'الطلبات',uptime:'وقت التشغيل',support:'الدعم',customers:'العملاء',encryption:'بت تشفير',collectionTag:'المجموعة',secTitle:'كل ما يحتاجه ذوقك',secSub:'تصفح مجموعتنا المختارة من المنتجات الفاخرة',addToCart:'أضف للسلة',all:'الكل',noProducts:'لا توجد منتجات بعد',whyUsTag:'لماذا نحن',builtDiff:'مختلفون',builtDiffSub:'ما يميز 6666 عن الباقي',securePay:'دفع آمن',securePayD:'Apple Pay، فيزا، مدى — تشفير كامل في كل معاملة',instantDel:'توصيل فوري',instantDelD:'المنتجات الرقمية تتسلم فوراً. المنتجات المادية تُشحن خلال 24 ساعة',buyerProt:'حماية المشتري',buyerProtD:'ضمان استرداد كامل إذا لم يطابق الطلب الوصف',supportTag:'الدعم',faqTitle:'الأسئلة الشائعة',faqSub:'إجابات سريعة على الأسئلة المتكررة',ctaT:'مستعد <span class="hl">ترتقي</span> بذوقك؟',ctaSub:'انضم لمئات العملاء الراضين. ابدأ التسوق الآن.',browseCol:'تصفح المجموعة',footDesc:'وجهتك للمنتجات الفاخرة المختارة بعناية. جودة تثق بها، توصيل يهمنا.',storeLabel:'المتجر',about:'عن المتجر',account:'الحساب',rights:'© 2024 6666. جميع الحقوق محفوظة.',yourCart:'سلتك',emptyCart:'سلتك فارغة',total:'المجموع',checkout:'إتمام الشراء',remove:'حذف',added:'تمت الإضافة للسلة',pay:'ادفع',processing:'جاري المعالجة...',orManual:'أو ادفع يدوياً',crypto:'عملات رقمية',bank:'تحويل بنكي',madePay:'تم الدفع',noPay:'لم يتم إعداد طرق الدفع بعد.<br>تواصل مع صاحب المتجر.',orderPlaced:'تم تقديم الطلب!',orderMsg:'شكراً! طلبك قيد المراجعة. سنتحقق من الدفع ونتواصل معك عبر البريد الإلكتروني قريباً.',done:'تم',payFail:'فشل الدفع',copied:'تم النسخ!',copy:'نسخ',sendExact:'أرسل بالضبط',equiv:'ما يعادلها.',transferExact:'حوّل بالضبط',
+proofTitle:'تأكيد الدفع',proofSub:'ارفع إثبات التحويل حتى نتمكن من التحقق ومعالجة طلبك.',senderName:'اسم المحوّل',senderNamePh:'الاسم في التحويل البنكي',senderAddress:'عنوان المحفظة',senderAddressPh:'أدخل عنوان محفظتك',uploadProof:'صورة التحويل',chooseFile:'اضغط لرفع الصورة',submitProof:'إرسال إثبات الدفع',fillSender:'يرجى إدخال معلومات المحوّل',uploadRequired:'يرجى رفع صورة التحويل',uploading:'جاري الرفع...',yourEmail:'بريدك الإلكتروني',yourEmailPh:'email@example.com',
+login:'تسجيل الدخول',register:'إنشاء حساب',emailLabel:'البريد الإلكتروني',passwordLabel:'كلمة المرور',loginBtn:'دخول',registerBtn:'إنشاء حساب',orRegister:'ليس لديك حساب؟',orLogin:'لديك حساب بالفعل؟',myAccount:'حسابي',myOrders:'طلباتي',editProfile:'تعديل الملف',nameLabel:'الاسم الكامل',phoneLabel:'رقم الهاتف',optional:'اختياري',save:'حفظ التغييرات',logout:'تسجيل الخروج',noOrders:'لا توجد طلبات بعد — ابدأ التسوق!',loginSuccess:'مرحباً بعودتك!',registerSuccess:'تم إنشاء الحساب!',profileSaved:'تم تحديث الملف!',emailRequired:'البريد وكلمة المرور مطلوبان',memberSince:'عضو منذ',
 aiAssistant:'6666 مساعد ذكي',aiWelcome:'مرحبا! أنا مساعد 6666 الذكي. اسألني عن منتجاتنا، الشحن، المدفوعات — أي شيء!',chatPh:'اسأل أي شيء...',aiOffline:'المساعد الذكي غير متصل حالياً. تواصل معنا مباشرة.',
 fq:[{q:'كيف أطلب منتج؟',a:'تصفح المنتجات، أضف للسلة، وأكمل الشراء. اختر طريقة الدفع وأتمم العملية.'},{q:'ما هي طرق الدفع المتاحة؟',a:'نقبل Apple Pay، Google Pay، فيزا، ماستركارد، ومدى. كل المدفوعات آمنة عبر بوابة دفع مشفرة.'},{q:'كم يستغرق التوصيل؟',a:'المنتجات الرقمية فورية. المنتجات المادية تُشحن خلال 24 ساعة وتصل خلال 3-5 أيام عمل.'},{q:'هل يمكنني الاسترجاع؟',a:'نعم. إذا لم يطابق الطلب الوصف أو وصل تالف، تواصل معنا خلال 7 أيام لاسترداد كامل.'},{q:'كيف أتواصل مع الدعم؟',a:'تواصل معنا عبر قنوات الدعم. نرد خلال ساعتين في أوقات العمل.'}]}
 };
@@ -317,6 +347,7 @@ function setLang(lang){
   $('lang-btn').textContent=lang==='ar'?'EN':'عربي';
   $('cta-t').innerHTML=T('ctaT');
   if($('chat-input'))$('chat-input').placeholder=T('chatPh');
+  if(typeof updAccBtn==='function')updAccBtn();
   buildFaq();renderFilters();renderProducts();renderCart();
 }
 
@@ -422,7 +453,11 @@ function confirmOrder(t,m,extra){var ok=function(n){showOk(n);cart=[];saveCart()
 
 function showProofForm(total,method){
 var isBank=method==='bank';
+var prefillEmail='';try{var cu=JSON.parse(localStorage.getItem('6666_user')||'null');if(cu&&cu.email)prefillEmail=cu.email}catch(e){}
 var h='<div class="proof-form"><h2 class="proof-title">'+T('proofTitle')+'</h2><p class="proof-sub">'+T('proofSub')+'</p>';
+h+='<div class="proof-field"><label>'+T('yourEmail')+'</label>';
+h+='<input type="email" id="proof-email" placeholder="'+T('yourEmailPh')+'" value="'+esc(prefillEmail)+'">';
+h+='</div>';
 h+='<div class="proof-field"><label>'+(isBank?T('senderName'):T('senderAddress'))+'</label>';
 h+='<input type="text" id="proof-sender" placeholder="'+(isBank?T('senderNamePh'):T('senderAddressPh'))+'">';
 h+='</div>';
@@ -437,13 +472,14 @@ $('proof-file').onchange=function(){var f=this.files[0];if(!f)return;if(f.size>5
 function submitProof(){
 var btn=$('proof-submit');if(!btn||btn.disabled)return;
 var total=btn.dataset.total,method=btn.dataset.method;
+var email=$('proof-email')?$('proof-email').value.trim():'';
 var sender=$('proof-sender')?$('proof-sender').value.trim():'';
 var b64=$('proof-file')?$('proof-file').dataset.b64||'':'';
 if(!sender){toast(T('fillSender'));return}
 if(!b64){toast(T('uploadRequired'));return}
 btn.disabled=true;btn.textContent=T('uploading');
 api('/api/upload-proof',{method:'POST',body:JSON.stringify({image:b64})}).then(function(r){
-var extra={proofImage:r.filename};
+var extra={proofImage:r.filename,customerEmail:email};
 if(method==='bank')extra.senderName=sender;else extra.senderAddress=sender;
 btn.textContent=T('processing');
 return confirmOrder(total,method,extra)}).catch(function(){btn.disabled=false;btn.textContent=T('submitProof');toast(T('payFail'))})}
@@ -464,6 +500,15 @@ if((el=t.closest('[data-action="confirm"]'))){showProofForm(el.dataset.total,el.
 if((el=t.closest('#proof-submit'))){submitProof();return}
 if((el=t.closest('[data-action="done"]'))){closeModal('ckov');return}
 if((el=t.closest('[data-action="closemodal"]'))){closeModal('ckov');return}
+if((el=t.closest('[data-action="closeauth"]'))){closeModal('authm');return}
+if(t===$('authm')){closeModal('authm');return}
+if((el=t.closest('[data-authtab]'))){showAuthTab(el.dataset.authtab);return}
+if((el=t.closest('#auth-submit'))){doAuth();return}
+if(t.closest('#acc-toggle')){cusUser?openAccount():showAuthTab('login');return}
+if(t.closest('#acc-close')||t===$('acc-ov')){closeAccount();return}
+if(t.closest('#acc-logout')){doLogout();return}
+if(t.closest('#acc-edit-btn')){showEditProfile();return}
+if(t.closest('#acc-save-btn')){saveProfile();return}
 if(t.closest('#lang-btn')){setLang(cl==='en'?'ar':'en');return}
 if(t.closest('#cart-toggle')||t.closest('#foot-cart')){openCart();return}
 if(t.closest('#c-close')||t===$('cov')){closeCart();return}
@@ -495,5 +540,112 @@ function sendChat(){
 $('chat-send').onclick=sendChat;
 $('chat-input').onkeydown=function(e){if(e.key==='Enter')sendChat()};
 
+/* ═══ Customer Accounts ═══ */
+var cusUser=null;
+function getCusToken(){try{return localStorage.getItem('6666_token')}catch(e){return null}}
+function setCusToken(t){try{localStorage.setItem('6666_token',t)}catch(e){}}
+function clearCus(){try{localStorage.removeItem('6666_token');localStorage.removeItem('6666_user')}catch(e){}}
+function saveCusUser(u){try{localStorage.setItem('6666_user',JSON.stringify(u))}catch(e){}}
+
+function checkAuth(){
+  var tk=getCusToken();
+  if(!tk){cusUser=null;updAccBtn();return}
+  api('/api/account').then(function(u){cusUser=u;saveCusUser(u);updAccBtn()}).catch(function(){cusUser=null;clearCus();updAccBtn()});
+}
+function updAccBtn(){
+  var el=$('acc-label');
+  if(cusUser){el.textContent=cusUser.name||cusUser.email.split('@')[0]}
+  else{el.textContent=T('account')}
+}
+
+function showAuthTab(tab){
+  var isLogin=tab==='login';
+  $('auth-title').textContent=T(isLogin?'login':'register');
+  var h='<div class="auth-tabs"><button class="auth-tab'+(isLogin?' on':'')+'" data-authtab="login">'+T('login')+'</button><button class="auth-tab'+(!isLogin?' on':'')+'" data-authtab="register">'+T('register')+'</button></div>';
+  h+='<div class="auth-err" id="auth-err"></div>';
+  h+='<div class="auth-field"><label>'+T('emailLabel')+'</label><input type="email" id="auth-email" placeholder="email@example.com"></div>';
+  h+='<div class="auth-field"><label>'+T('passwordLabel')+'</label><input type="password" id="auth-pw" placeholder="••••"></div>';
+  if(!isLogin){
+    h+='<div class="auth-field"><label>'+T('nameLabel')+' <span class="opt">('+T('optional')+')</span></label><input type="text" id="auth-name" placeholder=""></div>';
+    h+='<div class="auth-field"><label>'+T('phoneLabel')+' <span class="opt">('+T('optional')+')</span></label><input type="tel" id="auth-phone" placeholder=""></div>';
+  }
+  h+='<button class="ckb" id="auth-submit" data-mode="'+tab+'">'+T(isLogin?'loginBtn':'registerBtn')+'</button>';
+  h+='<p class="auth-switch">'+(isLogin?T('orRegister')+' <a data-authtab="register">'+T('register')+'</a>':T('orLogin')+' <a data-authtab="login">'+T('login')+'</a>')+'</p>';
+  $('auth-c').innerHTML=h;
+  openModal('authm');
+  setTimeout(function(){var e=$('auth-email');if(e)e.focus()},100);
+}
+
+function doAuth(){
+  var btn=$('auth-submit');if(!btn||btn.disabled)return;
+  var mode=btn.dataset.mode;
+  var email=$('auth-email')?$('auth-email').value.trim():'';
+  var pw=$('auth-pw')?$('auth-pw').value:'';
+  if(!email||!pw){showAuthErr(T('emailRequired'));return}
+  btn.disabled=true;btn.textContent=T('processing');
+  var url=mode==='login'?'/api/customer/login':'/api/register';
+  var body={email:email,password:pw};
+  if(mode==='register'){body.name=$('auth-name')?$('auth-name').value.trim():'';body.phone=$('auth-phone')?$('auth-phone').value.trim():''}
+  fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Failed');return d})}).then(function(d){
+    setCusToken(d.token);cusUser=d.user;saveCusUser(d.user);updAccBtn();
+    closeModal('authm');toast(T(mode==='login'?'loginSuccess':'registerSuccess'));
+    openAccount();
+  }).catch(function(e){
+    btn.disabled=false;btn.textContent=T(mode==='login'?'loginBtn':'registerBtn');
+    showAuthErr(e.message||T('payFail'));
+  });
+}
+function showAuthErr(msg){var el=$('auth-err');if(el){el.textContent=msg;el.classList.add('show')}}
+
+function openAccount(){
+  if(!cusUser){showAuthTab('login');return}
+  var initial=(cusUser.name||cusUser.email||'?')[0].toUpperCase();
+  var since=cusUser.created_at?new Date(cusUser.created_at).toLocaleDateString():'';
+  var h='<div class="acc-profile"><div class="acc-avatar">'+esc(initial)+'</div>';
+  h+='<div class="acc-name">'+esc(cusUser.name||cusUser.email.split('@')[0])+'</div>';
+  h+='<div class="acc-email">'+esc(cusUser.email)+'</div>';
+  if(cusUser.phone)h+='<div class="acc-phone">'+esc(cusUser.phone)+'</div>';
+  if(since)h+='<div class="acc-since">'+T('memberSince')+' '+esc(since)+'</div>';
+  h+='<button class="acc-edit-btn" id="acc-edit-btn">'+T('editProfile')+'</button></div>';
+  h+='<div class="acc-orders"><h3>'+T('myOrders')+'</h3><div id="my-orders-list"><p class="acc-empty">'+T('processing')+'</p></div></div>';
+  $('acc-c').innerHTML=h;
+  $('acc-ov').classList.add('open');$('acc-sb').classList.add('open');
+  loadMyOrders();
+}
+function closeAccount(){$('acc-ov').classList.remove('open');$('acc-sb').classList.remove('open')}
+function doLogout(){cusUser=null;clearCus();updAccBtn();closeAccount();toast(T('logout'))}
+
+function loadMyOrders(){
+  api('/api/account/orders').then(function(orders){
+    if(!orders.length){$('my-orders-list').innerHTML='<p class="acc-empty">'+T('noOrders')+'</p>';return}
+    $('my-orders-list').innerHTML=orders.map(function(o){
+      var d=o.created_at?new Date(o.created_at).toLocaleDateString():'';
+      return '<div class="acc-oitem"><div class="acc-ohead"><span class="acc-onum">'+esc(o.order_number||'#'+o.id)+'</span><span class="acc-ost '+esc(o.status)+'">'+esc(o.status)+'</span></div><div class="acc-oinfo"><span>'+esc(d)+'</span><strong>'+fmt(o.total)+'</strong></div></div>';
+    }).join('');
+  }).catch(function(){$('my-orders-list').innerHTML='<p class="acc-empty">'+T('noOrders')+'</p>'});
+}
+
+function showEditProfile(){
+  var h='<div class="acc-edit-form">';
+  h+='<div class="auth-field"><label>'+T('nameLabel')+'</label><input type="text" id="edit-name" value="'+esc(cusUser.name||'')+'"></div>';
+  h+='<div class="auth-field"><label>'+T('phoneLabel')+'</label><input type="tel" id="edit-phone" value="'+esc(cusUser.phone||'')+'"></div>';
+  h+='<button class="ckb" id="acc-save-btn" style="margin-top:4px">'+T('save')+'</button></div>';
+  var prof=$('acc-c').querySelector('.acc-profile');
+  var existing=$('acc-c').querySelector('.acc-edit-form');
+  if(existing){existing.remove();return}
+  if(prof)prof.insertAdjacentHTML('afterend',h);
+}
+function saveProfile(){
+  var btn=$('acc-save-btn');if(!btn||btn.disabled)return;
+  btn.disabled=true;btn.textContent=T('processing');
+  var name=$('edit-name')?$('edit-name').value.trim():'';
+  var phone=$('edit-phone')?$('edit-phone').value.trim():'';
+  api('/api/account',{method:'PUT',body:JSON.stringify({name:name,phone:phone})}).then(function(u){
+    cusUser.name=u.name;cusUser.phone=u.phone;saveCusUser(cusUser);updAccBtn();
+    toast(T('profileSaved'));openAccount();
+  }).catch(function(){btn.disabled=false;btn.textContent=T('save');toast(T('payFail'))});
+}
+
+checkAuth();
 init();
 </script>

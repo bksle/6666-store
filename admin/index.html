@@ -436,6 +436,7 @@ function renderOrders(){
   $('orders-list').innerHTML=orders.map(function(o){
     var d=o.created_at?new Date(o.created_at).toLocaleString():'';
     var proof='';
+    if(o.customer_email)proof+='<div class="orow-proof"><strong>Email:</strong> <a href="mailto:'+esc(o.customer_email)+'" style="color:var(--ac)">'+esc(o.customer_email)+'</a></div>';
     if(o.sender_name)proof+='<div class="orow-proof"><strong>Sender:</strong> '+esc(o.sender_name)+'</div>';
     if(o.sender_address)proof+='<div class="orow-proof"><strong>Wallet:</strong> <span style="word-break:break-all;font-family:monospace;font-size:12px">'+esc(o.sender_address)+'</span></div>';
     if(o.proof_image)proof+='<div class="orow-proof"><a href="'+esc(API)+'/uploads/'+esc(o.proof_image)+'" target="_blank" style="color:var(--ac);text-decoration:underline">View Proof Screenshot</a></div>';
