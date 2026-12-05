@@ -202,7 +202,7 @@ a{color:var(--ac2);text-decoration:none}
 
 <script>
 var $=function(id){return document.getElementById(id)};
-var API='',TOKEN='',products=[],categories=[],orders=[];
+var API='',TOKEN='',products=[],categories=[],orders=[],busy=false;
 
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 function fmt(n){return '$'+Number(n).toFixed(2)}
@@ -211,7 +211,7 @@ function api(path,opts){
   opts=opts||{};
   opts.headers=Object.assign({'Content-Type':'application/json','Authorization':'Bearer '+TOKEN},opts.headers||{});
   return fetch(API+path,opts).then(function(r){
-    if(r.status===401){logout();throw new Error('Unauthorized')}
+    if(r.status===401){logout();throw new Error('Session expired')}
     if(!r.ok)return r.json().then(function(e){throw new Error(e.error||'Request failed')});
     return r.json();
   });
@@ -219,8 +219,9 @@ function api(path,opts){
 
 var toastTm;function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastTm);toastTm=setTimeout(function(){t.classList.remove('show')},2400)}
 
+function setBusy(v){busy=v;document.querySelectorAll('.btn-sm,.action-btn,.btn-out').forEach(function(b){b.style.opacity=v?'0.5':'';b.style.pointerEvents=v?'none':''})}
+
 /* ═══ Auth ═══ */
-function tryRestore(){try{var s=localStorage.getItem('6666_admin');if(s){var d=JSON.parse(s);API=d.api;TOKEN=d.token;return true}}catch(e){}return false}
 function saveAuth(){try{localStorage.setItem('6666_admin',JSON.stringify({api:API,token:TOKEN}))}catch(e){}}
 function clearAuth(){try{localStorage.removeItem('6666_admin')}catch(e){}}
 
@@ -246,30 +247,54 @@ function showAdmin(){
   $('server-label').textContent=API.replace(/^https?:\/\//,'');
   loadAll();
 }
-function loadAll(){loadStats();loadProducts();loadOrders();loadSettings();loadCategories()}
 
-function loadStats(){api('/api/admin/stats').then(function(s){
-  $('s-products').textContent=s.totalProducts||0;$('s-orders').textContent=s.totalOrders||0;$('s-pending').textContent=s.pendingOrders||0;$('s-revenue').textContent=fmt(s.totalRevenue||0);
-  $('tc-products').textContent=s.totalProducts||0;$('tc-orders').textContent=s.totalOrders||0;
-}).catch(function(){})}
+function loadAll(){
+  /* Load products + settings in parallel, then merge categories from both */
+  Promise.all([
+    api('/api/products').catch(function(){return[]}),
+    api('/api/admin/settings').catch(function(){return{}}),
+    api('/api/admin/stats').catch(function(){return{}}),
+    api('/api/admin/orders').catch(function(){return[]})
+  ]).then(function(res){
+    products=res[0];
+    var settings=res[1];
+    var stats=res[2];
+    orders=res[3];
 
-/* ═══ Categories ═══ */
-function loadCategories(){
-  api('/api/admin/settings').then(function(s){
+    /* Stats */
+    $('s-products').textContent=stats.totalProducts||0;
+    $('s-orders').textContent=stats.totalOrders||0;
+    $('s-pending').textContent=stats.pendingOrders||0;
+    $('s-revenue').textContent=fmt(stats.totalRevenue||0);
+    $('tc-products').textContent=stats.totalProducts||0;
+    $('tc-orders').textContent=stats.totalOrders||0;
+
+    /* Build categories from saved + product categories */
     var saved=[];
-    try{if(s.categories)saved=JSON.parse(s.categories)}catch(e){}
-    var fromProducts={};products.forEach(function(p){if(p.category)fromProducts[p.category]=1});
-    var all={};saved.forEach(function(c){all[c]=1});Object.keys(fromProducts).forEach(function(c){all[c]=1});
+    try{if(settings.categories)saved=JSON.parse(settings.categories)}catch(e){}
+    var all={};
+    saved.forEach(function(c){all[c]=1});
+    products.forEach(function(p){if(p.category)all[p.category]=1});
     categories=Object.keys(all).sort();
     if(!categories.length)categories=['General'];
     $('tc-cats').textContent=categories.length;
-    renderCategories();updateCatDropdown();
-  }).catch(function(){categories=['General'];renderCategories();updateCatDropdown()});
+
+    /* Fill settings form */
+    $('st-name').value=settings.store_name||'';$('st-tag').value=settings.store_tagline||'';
+    $('st-btc').value=settings.btc||'';$('st-eth').value=settings.eth||'';$('st-usdt').value=settings.usdt||'';
+    $('st-bank').value=settings.bank_name||'';$('st-acct').value=settings.account_name||'';$('st-iban').value=settings.iban||'';$('st-swift').value=settings.swift||'';
+
+    /* Render everything */
+    renderProducts();renderCategories();updateCatDropdown();renderOrders();
+  });
 }
+
+/* ═══ Categories — local state + awaited saves ═══ */
 function saveCategories(){
-  api('/api/admin/settings',{method:'PUT',body:JSON.stringify({categories:JSON.stringify(categories)})}).catch(function(){});
+  return api('/api/admin/settings',{method:'PUT',body:JSON.stringify({categories:JSON.stringify(categories)})});
 }
 function countInCat(cat){var c=0;products.forEach(function(p){if(p.category===cat)c++});return c}
+
 function renderCategories(){
   if(!categories.length){$('cat-grid').innerHTML='<p class="empty">No categories</p>';return}
   $('cat-grid').innerHTML=categories.map(function(c){
@@ -282,47 +307,78 @@ function updateCatDropdown(){
   sel.innerHTML=categories.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('');
   if(cur&&categories.indexOf(cur)!==-1)sel.value=cur;
 }
+function refreshCatUI(){
+  $('tc-cats').textContent=categories.length;
+  renderCategories();updateCatDropdown();renderProducts();
+}
+
 function addCategory(){
+  if(busy)return;
   var name=$('new-cat').value.trim();
   if(!name){toast('Enter a category name');return}
   if(categories.indexOf(name)!==-1){toast('Category already exists');return}
+  setBusy(true);
   categories.push(name);categories.sort();
-  saveCategories();renderCategories();updateCatDropdown();$('new-cat').value='';
-  $('tc-cats').textContent=categories.length;toast('Category added');
+  saveCategories().then(function(){
+    $('new-cat').value='';refreshCatUI();toast('Category added');setBusy(false);
+  }).catch(function(e){toast(e.message);setBusy(false)});
 }
+
 function renameCategory(old){
+  if(busy)return;
   var newName=prompt('Rename "'+old+'" to:',old);
   if(!newName||!newName.trim()||newName.trim()===old)return;
   newName=newName.trim();
+  if(categories.indexOf(newName)!==-1){toast('"'+newName+'" already exists');return}
+  setBusy(true);
+
+  /* Update local categories */
   var idx=categories.indexOf(old);if(idx!==-1)categories[idx]=newName;
-  categories.sort();saveCategories();
+  categories.sort();
+
+  /* Collect product updates */
+  var updates=[];
   products.forEach(function(p){
     if(p.category===old){
-      api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description,category:newName,image:p.image})}).catch(function(){});
+      updates.push(api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description||'',category:newName,image:p.image||''})}));
       p.category=newName;
     }
   });
-  renderCategories();updateCatDropdown();renderProducts();toast('Category renamed');
+
+  /* Save categories + all product updates, THEN re-render */
+  Promise.all([saveCategories()].concat(updates)).then(function(){
+    refreshCatUI();toast('Category renamed');setBusy(false);
+  }).catch(function(e){toast(e.message);setBusy(false)});
 }
+
 function deleteCategory(cat){
-  if(!confirm('Delete "'+cat+'"? Products in this category will move to "General".'))return;
+  if(busy)return;
+  if(!confirm('Delete "'+cat+'"?\nProducts in this category move to "General".'))return;
+  setBusy(true);
+
   categories=categories.filter(function(c){return c!==cat});
   if(!categories.length)categories=['General'];
-  saveCategories();
+
+  var updates=[];
   products.forEach(function(p){
     if(p.category===cat){
-      api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description,category:'General',image:p.image})}).catch(function(){});
+      updates.push(api('/api/admin/products/'+p.id,{method:'PUT',body:JSON.stringify({name:p.name,price:p.price,description:p.description||'',category:'General',image:p.image||''})}));
       p.category='General';
     }
   });
-  $('tc-cats').textContent=categories.length;
-  renderCategories();updateCatDropdown();renderProducts();toast('Category deleted');
+
+  Promise.all([saveCategories()].concat(updates)).then(function(){
+    refreshCatUI();toast('Category deleted');setBusy(false);
+  }).catch(function(e){toast(e.message);setBusy(false)});
 }
+
 $('add-cat-btn').onclick=addCategory;
 $('new-cat').onkeydown=function(e){if(e.key==='Enter')addCategory()};
 
 /* ═══ Products ═══ */
-function loadProducts(){api('/api/products').then(function(p){products=p;renderProducts();loadCategories()}).catch(function(){})}
+function loadProducts(){
+  return api('/api/products').then(function(p){products=p;renderProducts();renderCategories()});
+}
 function renderProducts(){
   if(!products.length){$('plist').innerHTML='<p class="empty">No products yet — add one above</p>';return}
   $('plist').innerHTML=products.map(function(p){
@@ -337,26 +393,33 @@ function editProduct(id){
 }
 function cancelEdit(){$('edit-id').value='';$('p-name').value='';$('p-price').value='';$('p-desc').value='';$('p-cat').value=categories[0]||'General';$('p-img').value='';$('form-title').textContent='Add Product';$('cancel-btn').hidden=true}
 $('cancel-btn').onclick=cancelEdit;
-$('refresh-products').onclick=function(){loadProducts();toast('Refreshed')};
+$('refresh-products').onclick=function(){loadProducts().then(function(){toast('Refreshed')}).catch(function(){toast('Failed to refresh')})};
 
 $('save-btn').onclick=function(){
+  if(busy)return;
   var n=$('p-name').value.trim(),pr=parseFloat($('p-price').value),d=$('p-desc').value.trim(),c=$('p-cat').value||'General',img=$('p-img').value.trim();
   if(!n||isNaN(pr)||pr<0){toast('Name and valid price required');return}
+  setBusy(true);
   var id=$('edit-id').value;
   var body={name:n,price:pr,description:d,category:c,image:img};
-  if(id){
-    api('/api/admin/products/'+id,{method:'PUT',body:JSON.stringify(body)}).then(function(){toast('Product updated');cancelEdit();loadProducts();loadStats()}).catch(function(e){toast(e.message)});
-  }else{
-    api('/api/admin/products',{method:'POST',body:JSON.stringify(body)}).then(function(){toast('Product added');cancelEdit();loadProducts();loadStats()}).catch(function(e){toast(e.message)});
-  }
+  var req=id?api('/api/admin/products/'+id,{method:'PUT',body:JSON.stringify(body)}):api('/api/admin/products',{method:'POST',body:JSON.stringify(body)});
+  req.then(function(){
+    toast(id?'Product updated':'Product added');cancelEdit();
+    return Promise.all([loadProducts(),api('/api/admin/stats').then(function(s){$('s-products').textContent=s.totalProducts||0;$('tc-products').textContent=s.totalProducts||0})]);
+  }).then(function(){setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
 function deleteProduct(id){
+  if(busy)return;
   if(!confirm('Delete this product?'))return;
-  api('/api/admin/products/'+id,{method:'DELETE'}).then(function(){toast('Deleted');loadProducts();loadStats()}).catch(function(e){toast(e.message)});
+  setBusy(true);
+  api('/api/admin/products/'+id,{method:'DELETE'}).then(function(){
+    toast('Deleted');
+    return Promise.all([loadProducts(),api('/api/admin/stats').then(function(s){$('s-products').textContent=s.totalProducts||0;$('tc-products').textContent=s.totalProducts||0})]);
+  }).then(function(){setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 }
 
 /* ═══ Orders ═══ */
-function loadOrders(){api('/api/admin/orders').then(function(o){orders=o;renderOrders()}).catch(function(){})}
+function loadOrders(){return api('/api/admin/orders').then(function(o){orders=o;renderOrders()}).catch(function(){})}
 function renderOrders(){
   if(!orders.length){$('orders-list').innerHTML='<p class="empty">No orders yet</p>';return}
   $('orders-list').innerHTML=orders.map(function(o){
@@ -364,23 +427,20 @@ function renderOrders(){
     return '<div class="orow"><span class="orow-num">'+esc(o.order_number||'#'+o.id)+'</span><span class="orow-total">'+fmt(o.total)+'</span><span class="orow-method">'+esc(o.payment_method||'—')+'</span><span class="orow-date">'+esc(d)+'</span><span class="status status-'+esc(o.status)+'">'+esc(o.status)+'</span><select data-oid="'+o.id+'"><option value="pending"'+(o.status==='pending'?' selected':'')+'>Pending</option><option value="confirmed"'+(o.status==='confirmed'?' selected':'')+'>Confirmed</option><option value="shipped"'+(o.status==='shipped'?' selected':'')+'>Shipped</option><option value="completed"'+(o.status==='completed'?' selected':'')+'>Completed</option><option value="cancelled"'+(o.status==='cancelled'?' selected':'')+'>Cancelled</option></select></div>';
   }).join('');
 }
-$('refresh-orders').onclick=function(){loadOrders();toast('Refreshed')};
+$('refresh-orders').onclick=function(){loadOrders().then(function(){toast('Refreshed')})};
 
 /* ═══ Settings ═══ */
-function loadSettings(){api('/api/admin/settings').then(function(s){
-  $('st-name').value=s.store_name||'';$('st-tag').value=s.store_tagline||'';
-  $('st-btc').value=s.btc||'';$('st-eth').value=s.eth||'';$('st-usdt').value=s.usdt||'';
-  $('st-bank').value=s.bank_name||'';$('st-acct').value=s.account_name||'';$('st-iban').value=s.iban||'';$('st-swift').value=s.swift||'';
-}).catch(function(){})}
-
 $('save-settings').onclick=function(){
+  if(busy)return;setBusy(true);
   var body={store_name:$('st-name').value,store_tagline:$('st-tag').value,btc:$('st-btc').value,eth:$('st-eth').value,usdt:$('st-usdt').value,bank_name:$('st-bank').value,account_name:$('st-acct').value,iban:$('st-iban').value,swift:$('st-swift').value};
-  api('/api/admin/settings',{method:'PUT',body:JSON.stringify(body)}).then(function(){toast('Settings saved')}).catch(function(e){toast(e.message)});
+  api('/api/admin/settings',{method:'PUT',body:JSON.stringify(body)}).then(function(){toast('Settings saved');setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
 $('save-pw').onclick=function(){
+  if(busy)return;
   var c=$('pw-cur').value,n=$('pw-new').value;
   if(!c||!n||n.length<4){toast('Password must be 4+ characters');return}
-  api('/api/admin/password',{method:'PUT',body:JSON.stringify({current:c,next:n})}).then(function(){toast('Password changed');$('pw-cur').value='';$('pw-new').value=''}).catch(function(e){toast(e.message)});
+  setBusy(true);
+  api('/api/admin/password',{method:'PUT',body:JSON.stringify({current:c,next:n})}).then(function(){toast('Password changed');$('pw-cur').value='';$('pw-new').value='';setBusy(false)}).catch(function(e){toast(e.message);setBusy(false)});
 };
 
 /* ═══ Events ═══ */
@@ -399,7 +459,8 @@ document.addEventListener('click',function(e){
 document.addEventListener('change',function(e){
   var el=e.target.closest('[data-oid]');
   if(!el)return;
-  api('/api/admin/orders/'+el.dataset.oid,{method:'PUT',body:JSON.stringify({status:el.value})}).then(function(){toast('Status updated');loadOrders();loadStats()}).catch(function(e2){toast(e2.message)});
+  setBusy(true);
+  api('/api/admin/orders/'+el.dataset.oid,{method:'PUT',body:JSON.stringify({status:el.value})}).then(function(){toast('Status updated');return loadOrders()}).then(function(){setBusy(false)}).catch(function(e2){toast(e2.message);setBusy(false)});
 });
 
 /* ═══ Init ═══ */
