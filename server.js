@@ -230,14 +230,14 @@ function buildFallbackReply(msg, prods) {
   if (low.includes('price') || low.includes('cost') || low.includes('سعر') || low.includes('كم')) {
     if (matchedProducts.length) {
       const p = matchedProducts[0];
-      const vars = (p.variants || []).length ? '\n' + p.variants.map(v => `  • ${v.label}: $${v.price}`).join('\n') : '';
-      return isAr ? `${p.name} بسعر $${p.price}${vars}` : `${p.name} is $${p.price}${vars}`;
+      const vars = (p.variants || []).length ? '\n' + p.variants.map(v => `  • ${v.label}: ${v.price} SAR`).join('\n') : '';
+      return isAr ? `${p.name} بسعر ${p.price} ريال${vars}` : `${p.name} is ${p.price} SAR${vars}`;
     }
-    const list = prods.slice(0, 5).map(p => `• ${p.name} — $${p.price}`).join('\n');
+    const list = prods.slice(0, 5).map(p => `• ${p.name} — ${p.price} SAR`).join('\n');
     return isAr ? `أسعار منتجاتنا:\n${list}` : `Our prices:\n${list}`;
   }
   if (low.includes('product') || low.includes('منتج') || low.includes('what do you sell') || low.includes('ايش عندكم') || low.includes('وش عندكم')) {
-    const list = prods.map(p => `• ${p.name} ($${p.price}) — ${p.description}`).join('\n');
+    const list = prods.map(p => `• ${p.name} (${p.price} SAR) — ${p.description}`).join('\n');
     return isAr ? `منتجاتنا:\n${list}` : `Our products:\n${list}`;
   }
   if (low.includes('ship') || low.includes('deliver') || low.includes('شحن') || low.includes('توصيل')) {
@@ -264,10 +264,10 @@ app.post('/api/chat', rateLimit({ windowMs: 60000, max: 15 }), async (req, res) 
   if (GEMINI_KEY) {
     try {
       const prodList = prods.map(p => {
-        const vars = (p.variants || []).length ? ' [Options: ' + p.variants.map(v => `${v.label}: $${v.price}`).join(', ') + ']' : '';
-        return `- ${p.name}: $${p.price} (${p.category}) — ${p.description}${vars}`;
+        const vars = (p.variants || []).length ? ' [Options: ' + p.variants.map(v => `${v.label}: ${v.price} SAR`).join(', ') + ']' : '';
+        return `- ${p.name}: ${p.price} SAR (${p.category}) — ${p.description}${vars}`;
       }).join('\n');
-      const systemPrompt = `You are the customer support assistant for "6666", a premium online store. Be helpful, friendly, and concise. Answer in the same language the customer writes in (Arabic or English). Here are the current products:\n${prodList}\n\nStore info: We accept Apple Pay, Visa, mada, USDT, LTC, and bank transfer. Digital products deliver instantly. Physical items ship within 24 hours. 7-day refund guarantee. If asked about something outside the store, politely redirect to shopping.`;
+      const systemPrompt = `You are the customer support assistant for "6666", a premium online store. All prices are in Saudi Riyal (SAR). Be helpful, friendly, and concise. Answer in the same language the customer writes in (Arabic or English). Here are the current products:\n${prodList}\n\nStore info: We accept Apple Pay, Visa, mada, USDT, LTC, and bank transfer. For crypto payments, customers convert their SAR total to USD (1 USD = 3.75 SAR). Digital products deliver instantly. Physical items ship within 24 hours. 7-day refund guarantee. If asked about something outside the store, politely redirect to shopping.`;
       const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

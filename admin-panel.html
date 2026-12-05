@@ -214,7 +214,7 @@ var $=function(id){return document.getElementById(id)};
 var API='',TOKEN='',products=[],categories=[],orders=[],busy=false;
 
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
-function fmt(n){return '$'+Number(n).toFixed(2)}
+function fmt(n){return Number(n).toFixed(2)+' SAR'}
 
 function api(path,opts){
   opts=opts||{};
